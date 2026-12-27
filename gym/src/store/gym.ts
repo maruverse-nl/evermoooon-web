@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { readEntries, startDraft, withExercise } from '../gym/log';
-import { startingPlan } from '../gym/routine';
+import { emptyPlan } from '../gym/routine';
 import type { Day, Draft, Entry, Line, Plan, Session, Slot } from '../gym/types';
 import { monday } from '../gym/weeks';
 import { drop, keys, load, save } from './disk';
 
 type Gym = { plan: Plan; sessions: Session[]; draft?: Draft }; // sessions newest first
 
-let gym: Gym = { plan: startingPlan, sessions: [] };
+let gym: Gym = { plan: emptyPlan, sessions: [] };
 const watchers = new Set<() => void>();
 
 const set = (change: Partial<Gym>) => {
@@ -38,7 +38,7 @@ export async function open() {
     load<Draft>('draft').catch(() => undefined),
   ]);
   set({
-    plan: plan ?? startingPlan,
+    plan: plan ?? emptyPlan,
     sessions: sessions.filter(s => s !== undefined).sort((a, b) => b.at - a.at),
     draft,
   });
@@ -52,11 +52,10 @@ export function setPlan(plan: Plan) {
 export const changeSlots = (dayId: string, change: (slots: Slot[]) => Slot[]) =>
   setPlan({ ...gym.plan, days: gym.plan.days.map(d => (d.id === dayId ? { ...d, slots: change(d.slots) } : d)) });
 
-export function addSlot(dayId: string) {
-  const id = Date.now().toString(36);
-  changeSlots(dayId, slots => [...slots, { id, options: ['New exercise'] }]);
-  return id;
-}
+export const addSlot = (dayId: string, options: string[]) =>
+  changeSlots(dayId, slots => [...slots, { id: Date.now().toString(36), options }]);
+
+export const clearRoutine = () => setPlan({ ...emptyPlan, rest: gym.plan.rest });
 
 export function setDraft(draft: Draft) {
   set({ draft });

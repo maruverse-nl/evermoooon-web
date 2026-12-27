@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
-import { changeSlots, useGym } from '../../store/gym';
+import { addSlot, changeSlots, useGym } from '../../store/gym';
 import { ink } from '../../theme';
 import { Button, TextLink } from '../../ui/Button';
 import { Screen } from '../../ui/Screen';
@@ -9,12 +9,14 @@ import { text } from '../../ui/text';
 
 export default function EditSlot() {
   const { id, day } = useLocalSearchParams<{ id: string; day: string }>();
+  const isNew = id === 'new';
   const slot = useGym().plan.days.find(d => d.id === day)?.slots.find(s => s.id === id);
   const [typed, setTyped] = useState(slot?.options.join('\n') ?? '');
   const options = typed.split('\n').map(o => o.trim()).filter(Boolean);
 
   const save = () => {
-    changeSlots(day, slots => slots.map(s => (s.id === id ? { ...s, options } : s)));
+    if (isNew) addSlot(day, options);
+    else changeSlots(day, slots => slots.map(s => (s.id === id ? { ...s, options } : s)));
     router.back();
   };
   const remove = () => {
@@ -27,18 +29,19 @@ export default function EditSlot() {
       footer={
         <>
           <Button label="Save" onPress={save} disabled={!options.length} />
-          <TextLink label="Remove from routine" onPress={remove} danger />
+          {!isNew && <TextLink label="Remove from routine" onPress={remove} danger />}
         </>
       }
     >
-      <Text style={text.title}>Change exercise</Text>
+      <Text style={text.title}>{isNew ? 'Add an exercise' : 'Change exercise'}</Text>
       <Text style={text.dim}>
-        One exercise per line. You do the top one now. Every four weeks the next one takes over.
+        Type the exercise you do now. If you want to swap it after four weeks, put the next one on the line below.
       </Text>
       <TextInput
         accessibilityLabel="Exercises, one per line"
         style={styles.input}
         multiline
+        autoFocus={isNew}
         value={typed}
         onChangeText={setTyped}
         textAlignVertical="top"

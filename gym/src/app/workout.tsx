@@ -4,7 +4,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { lastLine, readEntry, showLine, showTotal } from '../gym/log';
 import { finishDraft, setPlan, useGym } from '../store/gym';
 import { ink } from '../theme';
-import { Button, TextLink } from '../ui/Button';
+import { Button } from '../ui/Button';
 import { Rest, RestStart } from '../ui/Rest';
 import { Screen } from '../ui/Screen';
 import { text } from '../ui/text';
@@ -65,12 +65,15 @@ export default function Workout() {
           </Pressable>
         );
       })}
-      <TextLink label="Add an exercise" onPress={() => router.push('/add')} />
+      <View style={styles.add}>
+        <Button label="Add an exercise" onPress={() => router.push('/add')} quiet />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  add: { marginTop: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, marginTop: 10, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: ink.open },
   done: { backgroundColor: ink.done },
   pressed: { opacity: 0.6 },

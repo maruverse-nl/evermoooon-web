@@ -37,7 +37,8 @@ export default function Home() {
       <View style={styles.second}>
         {draft && <Button label={`Continue ${draft.dayName.toLowerCase()}`} onPress={() => router.push('/workout')} quiet />}
         {!draft && over && <Button label="See your new exercises" onPress={() => router.push('/swap')} quiet />}
-        {!draft && !over && <Button label={`Start ${name}`} onPress={startDay} disabled={!day.slots.length} quiet />}
+        {!draft && !over && !!day.slots.length && <Button label={`Start ${name}`} onPress={startDay} quiet />}
+        {!draft && !over && !day.slots.length && <Button label={`Choose exercises for ${name}`} onPress={() => router.push('/routine')} quiet />}
       </View>
       {!draft && over && <TextLink label={`Start ${name} with the old ones`} onPress={startDay} />}
       {draft && <TextLink label="Throw this workout away" onPress={discard} />}
@@ -71,6 +72,7 @@ export default function Home() {
           </View>
         );
       })}
+      {!draft && !day.slots.length && <Text style={[text.dim, styles.ends]}>No exercises chosen yet.</Text>}
       {!over && plan.start && <Text style={[text.body, styles.ends]}>You change exercises on Monday {longDate(ends)}.</Text>}
     </Screen>
   );

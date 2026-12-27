@@ -27,7 +27,7 @@ export default function Swap() {
       <Text style={text.body}>
         You did {count} {count === 1 ? 'workout' : 'workouts'} since {longDate(new Date(`${start}T12:00:00`))}. Tap an exercise if you want to keep it.
       </Text>
-      {plan.days.map(day => (
+      {plan.days.filter(d => d.slots.length).map(day => (
         <View key={day.id} style={styles.day}>
           <Text style={text.heading}>{day.name}</Text>
           {day.slots.map(({ id, options }) => {
