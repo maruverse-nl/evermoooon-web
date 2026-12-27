@@ -1,12 +1,12 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { clock } from '../gym/log';
-import { ink } from '../theme';
 import { Button } from './Button';
+import { themed } from './look';
 import { Round } from './Rest';
-import { text } from './text';
+import { useText } from './text';
 
 type Props = {
   exercise: string;
@@ -18,6 +18,8 @@ type Props = {
 };
 
 export function Count({ exercise, starts, reps, target, onAdd, onDone }: Props) {
+  const text = useText();
+  const styles = useStyles();
   useKeepAwake();
   const [now, setNow] = useState(starts);
   useEffect(() => {
@@ -62,7 +64,7 @@ export function Count({ exercise, starts, reps, target, onAdd, onDone }: Props) 
         style={({ pressed }) => [styles.pad, paused && styles.paused, pressed && styles.pressed]}
       >
         <Text style={[styles.reps, paused && styles.light]} adjustsFontSizeToFit numberOfLines={1}>{reps}</Text>
-        <Text style={[text.heading, paused && styles.light]}>{paused ? `Paused ${clock(seconds(pausedAt, now))}` : 'Tap for every rep'}</Text>
+        <Text style={[text.heading, styles.onPad, paused && styles.light]}>{paused ? `Paused ${clock(seconds(pausedAt, now))}` : 'Tap for every rep'}</Text>
         {(paused || !!compare) && (
           <Text style={[styles.compare, paused && styles.light]}>{paused ? 'Your next tap counts and starts the clock' : compare}</Text>
         )}
@@ -81,18 +83,19 @@ export function Count({ exercise, starts, reps, target, onAdd, onDone }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   screen: { flex: 1, backgroundColor: ink.page },
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, paddingVertical: 12 },
   name: { flex: 1 },
   clock: { color: ink.text, fontSize: 52, lineHeight: 62, fontWeight: '700', fontVariant: ['tabular-nums'] },
   pad: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.done },
   pressed: { opacity: 0.8 },
-  paused: { backgroundColor: ink.text },
-  light: { color: ink.page },
-  reps: { color: ink.text, fontSize: 200, lineHeight: 220, fontWeight: '700' },
-  compare: { marginTop: 8, color: ink.text, fontSize: 20, lineHeight: 28 },
+  paused: { backgroundColor: ink.strong },
+  onPad: { color: ink.onDone },
+  light: { color: ink.onStrong },
+  reps: { color: ink.onDone, fontSize: 200, lineHeight: 220, fontWeight: '700' },
+  compare: { marginTop: 8, color: ink.onDone, fontSize: 20, lineHeight: 28 },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 22, paddingVertical: 12 },
   wide: { flex: 1 },
   done: { paddingHorizontal: 22, paddingBottom: 14 },
-});
+}));

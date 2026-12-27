@@ -1,13 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { addSlot, changeSlots, useGym } from '../../store/gym';
-import { ink } from '../../theme';
 import { Button, TextLink } from '../../ui/Button';
+import { themed } from '../../ui/look';
 import { Screen } from '../../ui/Screen';
-import { text } from '../../ui/text';
+import { useText } from '../../ui/text';
 
 export default function EditSlot() {
+  const text = useText();
+  const styles = useStyles();
   const { id, day } = useLocalSearchParams<{ id: string; day: string }>();
   const isNew = id === 'new';
   const slot = useGym().plan.days.find(d => d.id === day)?.slots.find(s => s.id === id);
@@ -50,6 +52,6 @@ export default function EditSlot() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   input: { marginTop: 18, minHeight: 150, borderRadius: 12, padding: 16, backgroundColor: ink.open, color: ink.text, fontSize: 18, lineHeight: 30 },
-});
+}));

@@ -1,14 +1,16 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { beginPast, useGym } from '../store/gym';
-import { ink } from '../theme';
 import { Button } from '../ui/Button';
+import { themed } from '../ui/look';
 import { Month } from '../ui/Month';
 import { Screen } from '../ui/Screen';
-import { text } from '../ui/text';
+import { useText } from '../ui/text';
 
 export default function Past() {
+  const text = useText();
+  const styles = useStyles();
   const { plan } = useGym();
   const [date, setDate] = useState(() => new Date());
   const [dayId, setDayId] = useState<string>();
@@ -35,7 +37,7 @@ export default function Past() {
               onPress={() => setDayId(day?.id)}
               style={[styles.choice, on && styles.on]}
             >
-              <Text style={text.strong}>{day?.name ?? 'Something else'}</Text>
+              <Text style={[text.strong, on && styles.onText]}>{day?.name ?? 'Something else'}</Text>
             </Pressable>
           );
         })}
@@ -44,9 +46,10 @@ export default function Past() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   which: { marginTop: 20 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
   choice: { minHeight: 48, paddingHorizontal: 18, borderRadius: 24, justifyContent: 'center', backgroundColor: ink.open },
   on: { backgroundColor: ink.done },
-});
+  onText: { color: ink.onDone },
+}));

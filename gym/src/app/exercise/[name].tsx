@@ -4,9 +4,10 @@ import { clock, historyOf, showTotal } from '../../gym/log';
 import { useGym } from '../../store/gym';
 import { Chart } from '../../ui/Chart';
 import { Screen } from '../../ui/Screen';
-import { shortDate, text } from '../../ui/text';
+import { shortDate, useText } from '../../ui/text';
 
 export default function ExerciseHistory() {
+  const text = useText();
   const { name } = useLocalSearchParams<{ name: string }>();
   const past = historyOf(useGym().sessions, name);
   const weighted = past.some(p => p.kg > 0);

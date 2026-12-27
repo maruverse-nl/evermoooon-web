@@ -1,15 +1,17 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { before, lastLine, readEntry, showLine, showTotal } from '../gym/log';
 import { finishDraft, setPlan, useGym } from '../store/gym';
-import { ink } from '../theme';
 import { Button } from '../ui/Button';
+import { themed } from '../ui/look';
 import { Rest, RestStart } from '../ui/Rest';
 import { Screen } from '../ui/Screen';
-import { longDate, text } from '../ui/text';
+import { longDate, useText } from '../ui/text';
 
 export default function Workout() {
+  const text = useText();
+  const styles = useStyles();
   const { plan, draft, sessions } = useGym();
   const [until, setUntil] = useState<number>();
   if (!draft) return <Redirect href="/" />;
@@ -58,10 +60,10 @@ export default function Workout() {
             style={({ pressed }) => [styles.row, line && styles.done, pressed && styles.pressed]}
           >
             <View style={styles.words}>
-              <Text style={styles.name}>{entry.exercise}</Text>
-              <Text style={line ? text.body : text.dim}>{line ? showLine(line) : last ? `Last time ${showLine(last)}` : 'New'}</Text>
+              <Text style={[styles.name, line && styles.doneText]}>{entry.exercise}</Text>
+              <Text style={line ? [text.body, styles.doneText] : text.dim}>{line ? showLine(line) : last ? `Last time ${showLine(last)}` : 'New'}</Text>
             </View>
-            {!!line?.kg && <Text style={styles.name}>{showTotal(line)}</Text>}
+            {!!line?.kg && <Text style={[styles.name, styles.doneText]}>{showTotal(line)}</Text>}
           </Pressable>
         );
       })}
@@ -72,11 +74,12 @@ export default function Workout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   add: { marginTop: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, marginTop: 10, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: ink.open },
   done: { backgroundColor: ink.done },
+  doneText: { color: ink.onDone },
   pressed: { opacity: 0.6 },
   words: { flex: 1 },
   name: { color: ink.text, fontSize: 19, lineHeight: 26, fontWeight: '700' },
-});
+}));

@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ink } from '../theme';
-import { longDate, text } from './text';
+import { Pressable, Text, View } from 'react-native';
+import { themed } from './look';
+import { longDate, useText } from './text';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function Month({ chosen, onChoose }: { chosen: Date; onChoose: (date: Date) => void }) {
+  const text = useText();
+  const styles = useStyles();
   const today = new Date();
   const [first, setFirst] = useState(new Date(chosen.getFullYear(), chosen.getMonth(), 1));
   const [year, month] = [first.getFullYear(), first.getMonth()];
@@ -41,7 +43,7 @@ export function Month({ chosen, onChoose }: { chosen: Date; onChoose: (date: Dat
               onPress={() => onChoose(date)}
               style={[styles.cell, styles.day, on && styles.on]}
             >
-              <Text style={[text.body, date > today && styles.off]}>{date.getDate()}</Text>
+              <Text style={[text.body, on && styles.onText, date > today && styles.off]}>{date.getDate()}</Text>
             </Pressable>
           );
         })}
@@ -50,7 +52,7 @@ export function Month({ chosen, onChoose }: { chosen: Date; onChoose: (date: Dat
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
   arrow: { width: 56, height: 48, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -58,5 +60,6 @@ const styles = StyleSheet.create({
   weekday: { textAlign: 'center', color: ink.dim, fontSize: 16, marginBottom: 4 },
   day: { height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   on: { backgroundColor: ink.done },
-  off: { color: '#B0B0B0' },
-});
+  onText: { color: ink.onDone },
+  off: { color: ink.off },
+}));

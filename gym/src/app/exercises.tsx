@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { lastLine, showLine, showTotal } from '../gym/log';
 import { useGym } from '../store/gym';
 import { Screen } from '../ui/Screen';
-import { text } from '../ui/text';
+import { useText } from '../ui/text';
 
 export default function Exercises() {
+  const text = useText();
   const { sessions } = useGym();
   const names = [...new Set(sessions.flatMap(s => s.lines.map(l => l.exercise)))];
   return (

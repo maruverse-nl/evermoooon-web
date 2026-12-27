@@ -3,9 +3,10 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { clearRoutine, useGym } from '../store/gym';
 import { TextLink } from '../ui/Button';
 import { Screen } from '../ui/Screen';
-import { text } from '../ui/text';
+import { useText } from '../ui/text';
 
 export default function Routine() {
+  const text = useText();
   const { plan } = useGym();
 
   const edit = (day: string, id: string) => router.push({ pathname: '/slot/[id]', params: { id, day } });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
-import { ink } from '../theme';
+import { useInk } from './look';
 import { shortDate } from './text';
 
 type Point = { at: number; value: number };
@@ -13,6 +13,7 @@ const EDGE = 28;
 const LABEL = 72; // room one label needs
 
 export function Chart({ points, unit }: { points: Point[]; unit: string }) {
+  const ink = useInk();
   const [width, setWidth] = useState(0);
   const [chosen, setChosen] = useState(points.length - 1);
 

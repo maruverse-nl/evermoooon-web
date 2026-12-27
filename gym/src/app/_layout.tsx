@@ -1,18 +1,32 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { setBackgroundColorAsync } from 'expo-system-ui';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { open } from '../store/gym';
-import { ink } from '../theme';
-import { text } from '../ui/text';
+import { Appearance, Platform, Text, View } from 'react-native';
+import { open, useGym } from '../store/gym';
+import { themed, useInk, useMode } from '../ui/look';
+import { useText } from '../ui/text';
 
 export default function Layout() {
+  const text = useText();
+  const styles = useStyles();
+  const ink = useInk();
+  const mode = useMode();
+  const { look } = useGym();
   const [ready, setReady] = useState(false);
   const [broken, setBroken] = useState('');
 
   useEffect(() => {
     open().then(() => setReady(true), e => setBroken(String(e?.message ?? e)));
   }, []);
+
+  // pop-ups and the keyboard are drawn by Android and take their colours from here
+  useEffect(() => {
+    if (Platform.OS !== 'web') Appearance.setColorScheme(look ?? 'unspecified');
+  }, [look]);
+  useEffect(() => {
+    setBackgroundColorAsync(ink.page);
+  }, [ink]);
 
   if (!ready) {
     return (
@@ -23,7 +37,7 @@ export default function Layout() {
   }
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           title: '',
@@ -39,6 +53,6 @@ export default function Layout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   wait: { flex: 1, backgroundColor: ink.page, justifyContent: 'center', padding: 22 },
-});
+}));

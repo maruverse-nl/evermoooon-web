@@ -7,15 +7,17 @@ import { correct, deleteSession, useGym } from '../../store/gym';
 import { Button, TextLink } from '../../ui/Button';
 import { Fields } from '../../ui/Fields';
 import { Screen } from '../../ui/Screen';
-import { longDate, text } from '../../ui/text';
+import { longDate, useText } from '../../ui/text';
 
 export default function Correct() {
+  const text = useText();
   const { id } = useLocalSearchParams<{ id: string }>();
   const session = useGym().sessions.find(s => s.id === id);
   return session ? <Form session={session} /> : <Screen><Text style={text.body}>This workout is deleted.</Text></Screen>;
 }
 
 function Form({ session }: { session: Session }) {
+  const text = useText();
   const [entries, setEntries] = useState<Entry[]>(() =>
     session.lines.map(l => ({ exercise: l.exercise, kg: l.kg ? String(l.kg) : '', reps: String(l.reps), secs: l.secs })),
   );

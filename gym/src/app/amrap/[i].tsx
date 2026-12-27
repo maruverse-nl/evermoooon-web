@@ -1,16 +1,19 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { before, lastLine, readEntry, showLine, showTotal } from '../../gym/log';
 import { addReps, removeEntry, setEntry, useGym } from '../../store/gym';
-import { ink } from '../../theme';
 import { Button, TextLink } from '../../ui/Button';
 import { Count } from '../../ui/Count';
+import { themed, useInk } from '../../ui/look';
 import { Round } from '../../ui/Rest';
 import { Screen } from '../../ui/Screen';
-import { text } from '../../ui/text';
+import { useText } from '../../ui/text';
 
 export default function Amrap() {
+  const text = useText();
+  const styles = useStyles();
+  const ink = useInk();
   const i = Number(useLocalSearchParams<{ i: string }>().i);
   const { draft, sessions } = useGym();
   const [starts, setStarts] = useState<number>();
@@ -115,11 +118,11 @@ export default function Amrap() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   box: { flexDirection: 'row', alignItems: 'center', height: 88, marginTop: 14, paddingRight: 24, borderRadius: 16, backgroundColor: ink.open },
   input: { flex: 1, minWidth: 0, height: 88, padding: 0, paddingRight: 12, textAlign: 'right', color: ink.text, fontSize: 52, fontWeight: '700' },
   adjust: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   how: { marginTop: 18 },
   sum: { marginTop: 20 },
   remove: { alignItems: 'flex-start', marginLeft: -12, marginTop: 12 },
-});
+}));

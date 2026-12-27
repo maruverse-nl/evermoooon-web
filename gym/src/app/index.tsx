@@ -7,10 +7,11 @@ import { begin, dropDraft, useGym } from '../store/gym';
 import { Button, TextLink } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
-import { longDate, text } from '../ui/text';
+import { longDate, useText } from '../ui/text';
 import { useNow } from '../ui/useNow';
 
 export default function Home() {
+  const text = useText();
   const { plan, sessions, draft } = useGym();
   const now = useNow();
   const { start, week, over, ends } = block(plan, now);
@@ -50,6 +51,7 @@ export default function Home() {
       <View style={styles.links}>
         <TextLink label="Exercises" onPress={() => router.push('/exercises')} />
         <TextLink label="Change routine" onPress={() => router.push('/routine')} />
+        <TextLink label="Dark mode" onPress={() => router.push('/look')} />
       </View>
     </>
   );
@@ -89,5 +91,5 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1 },
   ends: { marginTop: 22 },
   second: { marginTop: 10 },
-  links: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 4 },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: 4 },
 });

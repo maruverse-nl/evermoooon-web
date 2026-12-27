@@ -1,19 +1,25 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
+import { Pressable, Text, Vibration, View } from 'react-native';
 import { clock } from '../gym/log';
-import { ink } from '../theme';
-import { text } from './text';
+import { themed } from './look';
+import { useText } from './text';
 
-export const Round = ({ label, name, onPress }: { label: string; name: string; onPress: () => void }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={({ pressed }) => [styles.round, pressed && styles.pressed]}>
-    <Text style={text.heading}>{label}</Text>
-  </Pressable>
-);
+export function Round({ label, name, onPress }: { label: string; name: string; onPress: () => void }) {
+  const text = useText();
+  const styles = useStyles();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={({ pressed }) => [styles.round, pressed && styles.pressed]}>
+      <Text style={text.heading}>{label}</Text>
+    </Pressable>
+  );
+}
 
 type StartProps = { seconds: number; onChange: (seconds: number) => void; onStart: () => void };
 
 export function RestStart({ seconds, onChange, onStart }: StartProps) {
+  const text = useText();
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Round label="-" name="15 seconds shorter" onPress={() => onChange(Math.max(15, seconds - 15))} />
@@ -28,6 +34,7 @@ export function RestStart({ seconds, onChange, onStart }: StartProps) {
 type Props = { until: number; onLonger: () => void; onStop: () => void };
 
 export function Rest({ until, onLonger, onStop }: Props) {
+  const styles = useStyles();
   useKeepAwake(); // with the screen off Android stops the countdown, and the phone wouldn't vibrate
   const [now, setNow] = useState(() => Date.now());
   const left = Math.max(0, Math.ceil((until - now) / 1000));
@@ -56,13 +63,13 @@ export function Rest({ until, onLonger, onStop }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, marginBottom: 10 },
   round: { minWidth: 64, height: 60, borderRadius: 30, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
   start: { flex: 1, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
   pressed: { opacity: 0.5 },
-  running: { borderRadius: 30, paddingLeft: 26, paddingRight: 14, backgroundColor: ink.text },
-  time: { flex: 1, color: ink.page, fontSize: 34, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  running: { borderRadius: 30, paddingLeft: 26, paddingRight: 14, backgroundColor: ink.strong },
+  time: { flex: 1, color: ink.onStrong, fontSize: 34, fontWeight: '700', fontVariant: ['tabular-nums'] },
   link: { height: 60, paddingHorizontal: 10, justifyContent: 'center' },
-  linkText: { color: ink.page, fontSize: 17, fontWeight: '500' },
-});
+  linkText: { color: ink.onStrong, fontSize: 17, fontWeight: '500' },
+}));

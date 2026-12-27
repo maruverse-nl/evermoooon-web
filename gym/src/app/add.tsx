@@ -1,14 +1,17 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { Pressable, Text, TextInput } from 'react-native';
 import { findExercise, knownExercises } from '../gym/log';
 import { addExercise, useGym } from '../store/gym';
-import { ink } from '../theme';
 import { Button } from '../ui/Button';
+import { themed, useInk } from '../ui/look';
 import { Screen } from '../ui/Screen';
-import { text } from '../ui/text';
+import { useText } from '../ui/text';
 
 export default function Add() {
+  const text = useText();
+  const styles = useStyles();
+  const ink = useInk();
   const { plan, sessions } = useGym();
   const [typed, setTyped] = useState('');
   const names = knownExercises(plan, sessions);
@@ -49,8 +52,8 @@ export default function Add() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   input: { height: 64, marginTop: 16, marginBottom: 8, borderRadius: 12, paddingHorizontal: 16, backgroundColor: ink.open, color: ink.text, fontSize: 22 },
   row: { minHeight: 50, justifyContent: 'center' },
   pressed: { opacity: 0.5 },
-});
+}));

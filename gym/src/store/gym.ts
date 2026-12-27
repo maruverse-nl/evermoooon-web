@@ -6,7 +6,8 @@ import type { Day, Draft, Entry, Line, Plan, Session, Slot } from '../gym/types'
 import { monday } from '../gym/weeks';
 import { drop, keys, load, save } from './disk';
 
-type Gym = { plan: Plan; sessions: Session[]; draft?: Draft }; // sessions newest first
+export type Look = 'light' | 'dark'; // none means the same as the phone
+type Gym = { plan: Plan; sessions: Session[]; draft?: Draft; look?: Look }; // sessions newest first
 
 let gym: Gym = { plan: emptyPlan, sessions: [] };
 const watchers = new Set<() => void>();
@@ -31,17 +32,24 @@ const store = (write: () => Promise<void>) => {
 
 export async function open() {
   const ids = keys().filter(k => k.startsWith('session-'));
-  const [plan, sessions, draft] = await Promise.all([
+  const [plan, sessions, draft, look] = await Promise.all([
     load<Plan>('plan'),
     Promise.all(ids.map(k => load<Session>(k))),
     // a draft cut off halfway through a write must not lock the whole app
     load<Draft>('draft').catch(() => undefined),
+    load<Look>('look').catch(() => undefined),
   ]);
   set({
     plan: plan ?? emptyPlan,
     sessions: sessions.filter(s => s !== undefined).sort((a, b) => b.at - a.at),
     draft,
+    look,
   });
+}
+
+export function setLook(look?: Look) {
+  set({ look });
+  store(() => (look ? save('look', look) : drop('look')));
 }
 
 export function setPlan(plan: Plan) {

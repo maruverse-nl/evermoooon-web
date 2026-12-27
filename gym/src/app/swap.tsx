@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { gained, swap } from '../gym/log';
 import { block, inBlock } from '../gym/weeks';
 import { setPlan, useGym } from '../store/gym';
-import { ink } from '../theme';
 import { Button } from '../ui/Button';
+import { themed } from '../ui/look';
 import { Screen } from '../ui/Screen';
-import { longDate, text } from '../ui/text';
+import { longDate, useText } from '../ui/text';
 
 export default function Swap() {
+  const text = useText();
+  const styles = useStyles();
   const { plan, sessions } = useGym();
   const [kept, setKept] = useState<string[]>([]);
   const { start } = block(plan);
@@ -47,7 +49,7 @@ export default function Swap() {
                   <Text style={text.dim}>{gained(sessions, start, options[0])}</Text>
                 </View>
                 <View style={[styles.half, styles.next, stays && styles.stays]}>
-                  <Text style={text.strong}>{stays ? 'Stays' : options[1]}</Text>
+                  <Text style={[text.strong, stays && styles.staysText]}>{stays ? 'Stays' : options[1]}</Text>
                 </View>
               </Pressable>
             );
@@ -58,10 +60,11 @@ export default function Swap() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(ink => ({
   day: { marginTop: 26 },
   row: { flexDirection: 'row', gap: 12, minHeight: 60, marginTop: 10 },
   half: { flex: 1 },
   next: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, justifyContent: 'center', backgroundColor: ink.open },
   stays: { backgroundColor: ink.done },
-});
+  staysText: { color: ink.onDone },
+}));
