@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { historyOf, showTotal } from '../../gym/log';
+import { clock, historyOf, showTotal } from '../../gym/log';
 import { useGym } from '../../store/gym';
 import { Chart } from '../../ui/Chart';
 import { Screen } from '../../ui/Screen';
@@ -31,7 +31,7 @@ export default function ExerciseHistory() {
           >
             <Text style={[text.body, styles.cell]}>{shortDate(p.at)}</Text>
             <Text style={[text.body, styles.cell]}>{p.kg ? `${p.kg} kg` : ''}</Text>
-            <Text style={[text.body, styles.cell]}>{p.reps} reps{p.mins ? `\n${p.mins} min` : ''}</Text>
+            <Text style={[text.body, styles.cell]}>{p.reps} reps{p.secs ? `\nin ${clock(p.secs)}` : ''}</Text>
             {weighted && <Text style={[text.strong, styles.total]}>{p.kg ? showTotal(p) : ''}</Text>}
           </Pressable>
         ))}

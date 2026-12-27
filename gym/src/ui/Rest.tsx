@@ -1,10 +1,9 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
+import { clock } from '../gym/log';
 import { ink } from '../theme';
 import { text } from './text';
-
-export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export const Round = ({ label, name, onPress }: { label: string; name: string; onPress: () => void }) => (
   <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={({ pressed }) => [styles.round, pressed && styles.pressed]}>
