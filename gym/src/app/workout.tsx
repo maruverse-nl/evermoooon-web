@@ -1,63 +1,54 @@
-import { useKeepAwake } from 'expo-keep-awake';
-import { Redirect, router, Stack } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { lastSets } from '../gym/log';
-import { finishDraft, setDraft, useGym } from '../store/gym';
-import { ink } from '../theme';
+import { Alert, Text } from 'react-native';
+import { lastLine, readEntry } from '../gym/log';
+import { finishDraft, setDraft, setPlan, useGym } from '../store/gym';
 import { Button } from '../ui/Button';
-import { Exercise } from '../ui/Exercise';
-import { Rest } from '../ui/Rest';
+import { Fields } from '../ui/Fields';
+import { Rest, RestStart } from '../ui/Rest';
+import { Screen } from '../ui/Screen';
+import { text } from '../ui/text';
 
 export default function Workout() {
-  useKeepAwake();
-  const { draft, sessions } = useGym();
+  const { plan, draft, sessions } = useGym();
   const [until, setUntil] = useState<number>();
   if (!draft) return <Redirect href="/" />;
 
-  const sets = draft.lines.flatMap(l => l.sets);
-  const open = sets.filter(s => !s.done).length;
+  const missing = draft.entries.filter(e => !readEntry(e)).map(e => e.exercise);
+  const known = draft.entries.some(e => lastLine(sessions, e.exercise));
 
   const done = () => {
     finishDraft();
     router.dismissTo('/');
   };
-  const askDone = () => {
-    if (!open) return done();
-    Alert.alert('Finish now?', `You haven't logged ${open} of the ${sets.length} sets. Only logged sets are saved.`, [
-      { text: 'Keep going', style: 'cancel' },
+  const finish = () => {
+    if (!missing.length) return done();
+    Alert.alert('Finish without these?', missing.join('\n'), [
+      { text: 'Go back', style: 'cancel' },
       { text: 'Finish', onPress: done },
     ]);
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: draft.dayName }} />
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={90} style={styles.screen}>
-        <ScrollView keyboardShouldPersistTaps="handled">
-          {draft.lines.map((line, i) => (
-            <Exercise
-              key={i}
-              line={line}
-              last={lastSets(sessions, line.exercise)}
-              onChange={next => setDraft({ ...draft, lines: draft.lines.map((l, j) => (j === i ? next : l)) })}
-              onTick={() => setUntil(Date.now() + line.rest * 1000)}
+    <Screen
+      footer={
+        <>
+          {until === undefined ? (
+            <RestStart
+              seconds={plan.rest ?? 90}
+              onChange={rest => setPlan({ ...plan, rest })}
+              onStart={() => setUntil(Date.now() + (plan.rest ?? 90) * 1000)}
             />
-          ))}
-          <View style={styles.finish}>
-            <Button label="Finish workout" onPress={askDone} disabled={open === sets.length} />
-          </View>
-        </ScrollView>
-        {until !== undefined && open > 0 && (
-          <Rest until={until} onMore={() => setUntil(until + 30_000)} onDone={() => setUntil(undefined)} />
-        )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          ) : (
+            <Rest until={until} onLonger={() => setUntil(until + 30_000)} onStop={() => setUntil(undefined)} />
+          )}
+          <Button label="Finish workout" onPress={finish} disabled={missing.length === draft.entries.length} />
+        </>
+      }
+    >
+      <Text style={text.title}>{draft.dayName}</Text>
+      <Text style={text.dim}>{known ? 'On the right: last time' : 'Weight and total reps per exercise'}</Text>
+      <Fields entries={draft.entries} onChange={entries => setDraft({ ...draft, entries })} last={e => lastLine(sessions, e)} />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: ink.floor },
-  finish: { padding: 20, paddingVertical: 28 },
-});

@@ -7,18 +7,26 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "scheme": "gymlog",
-    "backgroundColor": "#E6E8E6",
+    "backgroundColor": "#FFFFFF",
     "android": {
       "package": "nl.maruverse.gymlog",
-      "permissions": ["android.permission.VIBRATE"],
+      "permissions": [
+        "android.permission.VIBRATE"
+      ],
       "adaptiveIcon": {
-        "backgroundColor": "#17191A",
+        "backgroundColor": "#FFD93B",
         "foregroundImage": "./assets/icon-foreground.png",
         "monochromeImage": "./assets/icon-monochrome.png"
       }
     },
-    "web": { "favicon": "./assets/icon.png" },
-    "plugins": ["expo-router"],
-    "experiments": { "typedRoutes": true }
+    "web": {
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

@@ -1,0 +1,55 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { Plan, Session } from '../gym/types';
+import { dateFrom, WEEKS, weekOf } from '../gym/weeks';
+import { ink } from '../theme';
+import { shortDate, text } from './text';
+
+const weekday = (at: number) => new Date(at).toLocaleDateString('en-GB', { weekday: 'short' });
+const weeks = Array.from({ length: WEEKS }, (_, i) => i);
+
+type Props = { plan: Plan; sessions: Session[]; start: string; week: number; chosen: string; onChoose: (dayId: string) => void };
+
+export function Card({ plan, sessions, start, week, chosen, onChoose }: Props) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.row}>
+        <View style={styles.name} />
+        {weeks.map(w => <Text key={w} style={styles.date}>{shortDate(dateFrom(start, w * 7))}</Text>)}
+      </View>
+      {plan.days.map(day => {
+        const done = weeks.map(w => sessions.find(s => s.dayId === day.id && weekOf(s.at, start) === w));
+        return (
+          <Pressable
+            key={day.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: chosen === day.id }}
+            accessibilityLabel={`${day.name}, done in ${done.filter(Boolean).length} of ${WEEKS} weeks`}
+            onPress={() => onChoose(day.id)}
+            style={styles.row}
+          >
+            <Text style={[text.strong, styles.name]}>{day.short}</Text>
+            {done.map((s, w) => {
+              const next = !s && w === week && chosen === day.id;
+              return (
+                <View key={w} style={[styles.cell, s && styles.done, next && styles.next]}>
+                  <Text style={[text.strong, next && styles.nextText]}>{s ? weekday(s.at) : next ? 'Next' : ''}</Text>
+                </View>
+              );
+            })}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { marginTop: 20, marginBottom: 24, gap: 3 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  name: { width: 84 },
+  date: { flex: 1, color: ink.dim, fontSize: 16, marginBottom: 6 },
+  cell: { flex: 1, height: 50, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
+  done: { backgroundColor: ink.done },
+  next: { backgroundColor: ink.text },
+  nextText: { color: ink.page },
+});

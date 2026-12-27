@@ -1,29 +1,9 @@
-export type Slot = {
-  id: string;
-  sets: number;
-  low: number;
-  high: number;
-  rest: number; // seconds
-  options: string[]; // the rotation moves through these in order
-};
+export type Slot = { id: string; options: string[] }; // the first one is current, a swap moves it to the back
+export type Day = { id: string; name: string; short: string; slots: Slot[] };
+export type Plan = { days: Day[]; start?: string; rest?: number }; // start is the Monday of week 1 (YYYY-MM-DD), rest is in seconds
 
-export type Day = { id: string; name: string; slots: Slot[] };
+export type Line = { exercise: string; kg: number; reps: number }; // kg 0 is bodyweight, reps are the total
+export type Session = { id: string; dayId: string; dayName: string; at: number; lines: Line[] };
 
-export type Plan = {
-  days: Day[];
-  weeks: number; // 0 turns rotation off
-  start?: string; // local date of the first workout, YYYY-MM-DD
-};
-
-export type LoggedSet = { kg: number; reps: number };
-export type Session = {
-  id: string;
-  dayId: string;
-  dayName: string;
-  at: number;
-  lines: { exercise: string; sets: LoggedSet[] }[];
-};
-
-export type DraftSet = { kg: string; reps: string; done: boolean };
-export type DraftLine = Pick<Slot, 'low' | 'high' | 'rest'> & { exercise: string; sets: DraftSet[] };
-export type Draft = { dayId: string; dayName: string; at: number; lines: DraftLine[] };
+export type Entry = { exercise: string; kg: string; reps: string };
+export type Draft = { dayId: string; dayName: string; at: number; entries: Entry[] };

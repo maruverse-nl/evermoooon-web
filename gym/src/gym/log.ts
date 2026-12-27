@@ -1,65 +1,52 @@
-import { block, pick } from './rotation';
-import type { Day, Draft, DraftLine, DraftSet, LoggedSet, Plan, Session } from './types';
+import type { Day, Draft, Entry, Line, Plan, Session } from './types';
+import { inBlock, monday } from './weeks';
 
-export const parseKg = (text: string) => {
-  const kg = Number(text.trim().replace(',', '.'));
-  return Number.isFinite(kg) && kg >= 0 ? kg : undefined;
-};
+export const showLine = ({ kg, reps }: Pick<Line, 'kg' | 'reps'>) => (kg ? `${kg} kg, ${reps} reps` : `${reps} reps`);
 
-export const showKg = (kg: number) => (kg ? `${+kg.toFixed(2)} kg` : 'bodyweight');
-export const showSets = (sets: LoggedSet[]) =>
-  sets.map(s => (s.kg ? `${+s.kg.toFixed(2)}×${s.reps}` : `${s.reps}`)).join('  ');
+export const showTotal = ({ kg, reps }: Pick<Line, 'kg' | 'reps'>) =>
+  `${(Math.round(kg * reps * 100) / 100).toLocaleString('en-GB')} kg`;
 
-export function nextDay(plan: Plan, sessions: Session[]): Day | undefined {
+// Sessions are always newest first.
+export const lastLine = (sessions: Session[], exercise: string) =>
+  sessions.flatMap(s => s.lines).find(l => l.exercise === exercise);
+
+export function nextDay(plan: Plan, sessions: Session[]) {
   const last = plan.days.findIndex(d => d.id === sessions[0]?.dayId);
   return plan.days[(last + 1) % plan.days.length];
 }
 
-export const lastSets = (sessions: Session[], exercise: string) =>
-  sessions.flatMap(s => s.lines).find(l => l.exercise === exercise)?.sets;
-
-export function startDraft(plan: Plan, day: Day, at = Date.now()): Draft {
-  const { index } = block(plan, at);
-  return {
-    dayId: day.id,
-    dayName: day.name,
-    at,
-    lines: day.slots.map(({ low, high, rest, sets, ...slot }) => ({
-      low, high, rest,
-      exercise: pick({ low, high, rest, sets, ...slot }, index),
-      sets: Array.from({ length: sets }, () => ({ kg: '', reps: '', done: false })),
-    })),
-  };
-}
-
-// What an empty field stands for: today's previous set first, then last time.
-export function suggest(line: DraftLine, i: number, last?: LoggedSet[]) {
-  const before = line.sets.slice(0, i).filter(s => s.done).at(-1);
-  const then = last?.[i] ?? last?.at(-1);
-  return { kg: before ? parseKg(before.kg) : then?.kg, reps: then?.reps };
-}
-
-export function fill(set: DraftSet, hint: { kg?: number; reps?: number }): DraftSet | undefined {
-  const kg = set.kg.trim() ? parseKg(set.kg) : (hint.kg ?? 0);
-  const reps = set.reps.trim() ? Number(set.reps) : hint.reps;
-  if (kg === undefined || !reps || !Number.isInteger(reps) || reps < 1) return;
-  return { kg: String(kg), reps: String(reps), done: true };
-}
-
-export const readyForMore = (line: DraftLine, last?: LoggedSet[]) =>
-  !!last && last.length >= line.sets.length && last.every(s => s.kg > 0 && s.reps >= line.high);
-
-export function finish(draft: Draft): Session {
-  const lines = draft.lines.flatMap(l => {
-    const sets = l.sets.filter(s => s.done).map(s => ({ kg: Number(s.kg), reps: Number(s.reps) }));
-    return sets.length ? [{ exercise: l.exercise, sets }] : [];
+export function startDraft(day: Day, sessions: Session[], at = Date.now()): Draft {
+  const entries = day.slots.map(({ options: [exercise] }) => {
+    const kg = lastLine(sessions, exercise)?.kg;
+    return { exercise, kg: kg ? String(kg) : '', reps: '' };
   });
-  return { id: draft.at.toString(36), dayId: draft.dayId, dayName: draft.dayName, at: draft.at, lines };
+  return { dayId: day.id, dayName: day.name, at, entries };
 }
 
-const heavier = (a: LoggedSet, b: LoggedSet) => (b.kg > a.kg || (b.kg === a.kg && b.reps > a.reps) ? b : a);
+export function readEntry({ exercise, kg, reps }: Entry): Line | undefined {
+  const weight = Number(kg.trim().replace(',', '.'));
+  const total = Number(reps.trim());
+  if (!Number.isFinite(weight) || weight < 0 || !Number.isInteger(total) || total < 1) return;
+  return { exercise, kg: weight, reps: total };
+}
+
+export const readEntries = (entries: Entry[]) => entries.map(readEntry).filter(l => l !== undefined);
 
 export const historyOf = (sessions: Session[], exercise: string) =>
-  sessions
-    .flatMap(s => s.lines.filter(l => l.exercise === exercise).map(l => ({ at: s.at, sets: l.sets, top: l.sets.reduce(heavier) })))
-    .reverse();
+  sessions.flatMap(s => s.lines.filter(l => l.exercise === exercise).map(l => ({ ...l, at: s.at, id: s.id }))).reverse();
+
+export function gained(sessions: Session[], start: string, exercise: string) {
+  const past = historyOf(inBlock(sessions, start), exercise);
+  if (!past.length) return 'not done';
+  const [first, last] = [past[0], past[past.length - 1]];
+  if (!last.kg) return showLine(last);
+  return first.kg === last.kg ? `${last.kg} kg` : `${first.kg} to ${last.kg} kg`;
+}
+
+export function swap(plan: Plan, kept: string[], now = Date.now()): Plan {
+  const days = plan.days.map(d => ({
+    ...d,
+    slots: d.slots.map(s => (kept.includes(s.id) ? s : { ...s, options: [...s.options.slice(1), s.options[0]] })),
+  }));
+  return { ...plan, days, start: monday(now) };
+}

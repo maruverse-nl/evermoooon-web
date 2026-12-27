@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
-import { finish, startDraft } from '../gym/log';
-import { localDate } from '../gym/rotation';
+import { readEntries, startDraft } from '../gym/log';
 import { startingPlan } from '../gym/routine';
-import type { Day, Draft, Plan, Session } from '../gym/types';
+import type { Day, Draft, Line, Plan, Session, Slot } from '../gym/types';
+import { monday } from '../gym/weeks';
 import { drop, keys, load, save } from './disk';
 
 type Gym = { plan: Plan; sessions: Session[]; draft?: Draft }; // sessions newest first
@@ -49,8 +49,13 @@ export function setPlan(plan: Plan) {
   store(() => save('plan', plan));
 }
 
-export function changeDay(id: string, change: (day: Day) => Day) {
-  setPlan({ ...gym.plan, days: gym.plan.days.map(d => (d.id === id ? change(d) : d)) });
+export const changeSlots = (dayId: string, change: (slots: Slot[]) => Slot[]) =>
+  setPlan({ ...gym.plan, days: gym.plan.days.map(d => (d.id === dayId ? { ...d, slots: change(d.slots) } : d)) });
+
+export function addSlot(dayId: string) {
+  const id = Date.now().toString(36);
+  changeSlots(dayId, slots => [...slots, { id, options: ['New exercise'] }]);
+  return id;
 }
 
 export function setDraft(draft: Draft) {
@@ -58,7 +63,7 @@ export function setDraft(draft: Draft) {
   store(() => save('draft', draft));
 }
 
-export const begin = (day: Day) => setDraft(startDraft(gym.plan, day));
+export const begin = (day: Day) => setDraft(startDraft(day, gym.sessions));
 
 export function dropDraft() {
   set({ draft: undefined });
@@ -67,13 +72,18 @@ export function dropDraft() {
 
 export function finishDraft() {
   if (!gym.draft) return;
-  const session = finish(gym.draft);
-  if (session.lines.length) {
-    if (!gym.plan.start) setPlan({ ...gym.plan, start: localDate(session.at) });
-    set({ sessions: [session, ...gym.sessions] });
-    store(() => save(`session-${session.id}`, session));
-  }
+  const { entries, ...rest } = gym.draft;
+  const session: Session = { ...rest, id: rest.at.toString(36), lines: readEntries(entries) };
+  if (!gym.plan.start) setPlan({ ...gym.plan, start: monday(session.at) });
+  set({ sessions: [session, ...gym.sessions] });
+  store(() => save(`session-${session.id}`, session));
   dropDraft();
+}
+
+export function correct(session: Session, lines: Line[]) {
+  const next = { ...session, lines };
+  set({ sessions: gym.sessions.map(s => (s.id === session.id ? next : s)) });
+  store(() => save(`session-${session.id}`, next));
 }
 
 export function deleteSession(id: string) {

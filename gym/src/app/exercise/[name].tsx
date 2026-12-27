@@ -1,44 +1,51 @@
-import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { historyOf, showSets } from '../../gym/log';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { historyOf, showTotal } from '../../gym/log';
 import { useGym } from '../../store/gym';
-import { condensed, ink } from '../../theme';
 import { Chart } from '../../ui/Chart';
+import { Screen } from '../../ui/Screen';
+import { shortDate, text } from '../../ui/text';
 
 export default function ExerciseHistory() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const past = historyOf(useGym().sessions, name);
-  if (!past.length) return <Text style={styles.title}>Nothing logged for {name}.</Text>;
-
-  const weighted = past.some(p => p.top.kg > 0);
+  const weighted = past.some(p => p.kg > 0);
   return (
-    <SafeAreaView edges={['bottom']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>{name}</Text>
+    <Screen>
+      <Text style={text.title}>{name}</Text>
+      {past.length > 1 && (
         <Chart
-          points={past.map(p => ({ at: p.at, value: weighted ? p.top.kg : p.top.reps }))}
+          points={past.map(p => ({ at: p.at, value: weighted ? p.kg : p.reps }))}
           unit={weighted ? 'kg' : 'reps'}
         />
-        <View style={styles.table}>
-          {[...past].reverse().map(p => (
-            <View key={p.at} style={styles.row}>
-              <Text style={styles.date}>{new Date(p.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</Text>
-              <Text style={styles.sets}>{showSets(p.sets)}</Text>
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+      )}
+      <View style={styles.table}>
+        {weighted && <Text style={[text.dim, styles.head]}>Total weight</Text>}
+        {[...past].reverse().map(p => (
+          <Pressable
+            key={p.id}
+            accessibilityRole="button"
+            accessibilityHint="Opens this workout to correct it"
+            onPress={() => router.push({ pathname: '/correct/[id]', params: { id: p.id } })}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          >
+            <Text style={[text.body, styles.cell]}>{shortDate(p.at)}</Text>
+            <Text style={[text.body, styles.cell]}>{p.kg ? `${p.kg} kg` : ''}</Text>
+            <Text style={[text.body, styles.cell]}>{p.reps} reps</Text>
+            {weighted && <Text style={[text.strong, styles.total]}>{p.kg ? showTotal(p) : ''}</Text>}
+          </Pressable>
+        ))}
+      </View>
+      <Text style={text.dim}>{past.length ? 'Tap a workout to correct it.' : 'Nothing saved for this exercise.'}</Text>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  scroll: { padding: 20 },
-  title: { color: ink.rubber, fontFamily: condensed, fontWeight: '700', fontSize: 30, marginBottom: 14 },
-  table: { marginTop: 20, borderTopWidth: 2, borderTopColor: ink.rubber },
-  row: { flexDirection: 'row', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: ink.rule },
-  date: { width: 80, color: ink.dim, fontSize: 16 },
-  sets: { flex: 1, color: ink.rubber, fontSize: 16, lineHeight: 22 },
+  table: { marginVertical: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  pressed: { opacity: 0.5 },
+  cell: { flex: 1 },
+  total: { width: 90, textAlign: 'right' },
+  head: { textAlign: 'right' },
 });

@@ -3,7 +3,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { open } from '../store/gym';
-import { condensed, ink } from '../theme';
+import { ink } from '../theme';
+import { text } from '../ui/text';
 
 export default function Layout() {
   const [ready, setReady] = useState(false);
@@ -16,7 +17,7 @@ export default function Layout() {
   if (!ready) {
     return (
       <View style={styles.wait}>
-        {!!broken && <Text style={styles.text}>Your log could not be opened. Nothing was changed. {broken}</Text>}
+        {!!broken && <Text style={text.body}>Your log could not be opened. Nothing was changed. {broken}</Text>}
       </View>
     );
   }
@@ -25,25 +26,19 @@ export default function Layout() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: ink.floor },
-          headerTintColor: ink.rubber,
-          headerTitleStyle: { fontFamily: condensed, fontWeight: '700', fontSize: 22 },
+          title: '',
+          headerStyle: { backgroundColor: ink.page },
+          headerTintColor: ink.text,
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: ink.floor },
+          contentStyle: { backgroundColor: ink.page },
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="workout" options={{ title: '' }} />
-        <Stack.Screen name="progress" options={{ title: 'Progress' }} />
-        <Stack.Screen name="routine" options={{ title: 'Routine' }} />
-        <Stack.Screen name="day/[id]" options={{ title: '' }} />
-        <Stack.Screen name="exercise/[name]" options={{ title: '' }} />
       </Stack>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  wait: { flex: 1, backgroundColor: ink.floor, justifyContent: 'center', padding: 24 },
-  text: { color: ink.rubber, fontSize: 17, lineHeight: 24 },
+  wait: { flex: 1, backgroundColor: ink.page, justifyContent: 'center', padding: 22 },
 });
