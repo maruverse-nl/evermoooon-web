@@ -41,7 +41,11 @@ export default function Home() {
         {!draft && !over && !day.slots.length && <Button label={`Choose exercises for ${name}`} onPress={() => router.push('/routine')} quiet />}
       </View>
       {!draft && over && <TextLink label={`Start ${name} with the old ones`} onPress={startDay} />}
-      {!draft && <TextLink label="Log a past workout" onPress={() => router.push('/past')} />}
+      {!draft && (
+        <View style={styles.second}>
+          <Button label="Log a past workout" onPress={() => router.push('/past')} quiet />
+        </View>
+      )}
       {draft && <TextLink label="Throw this workout away" onPress={discard} />}
       <View style={styles.links}>
         <TextLink label="Exercises" onPress={() => router.push('/exercises')} />
