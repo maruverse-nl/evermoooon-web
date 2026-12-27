@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
-import { readEntries, startDraft, withExercise } from '../gym/log';
+import { pastDraft, readEntries, startDraft, withExercise } from '../gym/log';
 import { emptyPlan } from '../gym/routine';
 import type { Day, Draft, Entry, Line, Plan, Session, Slot } from '../gym/types';
 import { monday } from '../gym/weeks';
@@ -73,6 +73,8 @@ export const addReps = (i: number, n: number) => {
 
 export const begin = (day: Day) => setDraft(startDraft(day, gym.sessions));
 
+export const beginPast = (date: Date, day?: Day) => setDraft(pastDraft(date, day, gym.sessions));
+
 export function addExercise(exercise: string) {
   const draft = withExercise(gym.draft, exercise, gym.sessions);
   setDraft(draft);
@@ -89,10 +91,11 @@ export function dropDraft() {
 
 export function finishDraft() {
   if (!gym.draft) return;
-  const { entries, ...rest } = gym.draft;
-  const session: Session = { ...rest, id: rest.at.toString(36), lines: readEntries(entries) };
-  if (!gym.plan.start && gym.plan.days.some(d => d.id === session.dayId)) setPlan({ ...gym.plan, start: monday(session.at) });
-  set({ sessions: [session, ...gym.sessions] });
+  const { entries, dayId, dayName, at, past } = gym.draft;
+  const session: Session = { id: at.toString(36), dayId, dayName, at, lines: readEntries(entries) };
+  // an old workout doesn't start the four weeks
+  if (!gym.plan.start && (!past || monday(at) === monday(Date.now())) && gym.plan.days.some(d => d.id === session.dayId)) setPlan({ ...gym.plan, start: monday(session.at) });
+  set({ sessions: [session, ...gym.sessions].sort((a, b) => b.at - a.at) });
   store(() => save(`session-${session.id}`, session));
   dropDraft();
 }

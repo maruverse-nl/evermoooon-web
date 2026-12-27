@@ -26,7 +26,7 @@ export default function Home() {
     router.push('/workout');
   };
   const discard = () =>
-    Alert.alert('Throw this workout away?', 'What you filled in today will be lost.', [
+    Alert.alert('Throw this workout away?', 'What you filled in will be lost.', [
       { text: 'Keep', style: 'cancel' },
       { text: 'Throw away', style: 'destructive', onPress: dropDraft },
     ]);
@@ -35,12 +35,13 @@ export default function Home() {
     <>
       <Button label="Start any exercise" onPress={() => router.push('/add')} />
       <View style={styles.second}>
-        {draft && <Button label={`Continue ${draft.dayName.toLowerCase()}`} onPress={() => router.push('/workout')} quiet />}
+        {draft && <Button label={`Continue ${draft.dayName.toLowerCase()}${draft.past ? `, ${longDate(draft.at)}` : ''}`} onPress={() => router.push('/workout')} quiet />}
         {!draft && over && <Button label="See your new exercises" onPress={() => router.push('/swap')} quiet />}
         {!draft && !over && !!day.slots.length && <Button label={`Start ${name}`} onPress={startDay} quiet />}
         {!draft && !over && !day.slots.length && <Button label={`Choose exercises for ${name}`} onPress={() => router.push('/routine')} quiet />}
       </View>
       {!draft && over && <TextLink label={`Start ${name} with the old ones`} onPress={startDay} />}
+      {!draft && <TextLink label="Log a past workout" onPress={() => router.push('/past')} />}
       {draft && <TextLink label="Throw this workout away" onPress={discard} />}
       <View style={styles.links}>
         <TextLink label="Exercises" onPress={() => router.push('/exercises')} />

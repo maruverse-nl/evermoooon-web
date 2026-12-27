@@ -6,4 +6,4 @@ export type Line = { exercise: string; kg: number; reps: number; secs?: number }
 export type Session = { id: string; dayId: string; dayName: string; at: number; lines: Line[] };
 
 export type Entry = { exercise: string; kg: string; reps: string; secs?: number };
-export type Draft = { dayId: string; dayName: string; at: number; entries: Entry[] };
+export type Draft = { dayId: string; dayName: string; at: number; entries: Entry[]; past?: boolean }; // past means typed in afterwards

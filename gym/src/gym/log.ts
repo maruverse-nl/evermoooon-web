@@ -13,6 +13,8 @@ export const showTotal = ({ kg, reps }: Pick<Line, 'kg' | 'reps'>) =>
 export const lastLine = (sessions: Session[], exercise: string) =>
   sessions.flatMap(s => s.lines).find(l => l.exercise === exercise);
 
+export const before = (sessions: Session[], at: number) => sessions.filter(s => s.at < at);
+
 export function nextDay(plan: Plan, sessions: Session[]) {
   const ids = plan.days.map(d => d.id);
   const last = ids.indexOf(sessions.find(s => ids.includes(s.dayId))?.dayId ?? '');
@@ -28,13 +30,21 @@ export function startDraft(day: Day, sessions: Session[], at = Date.now()): Draf
   return { dayId: day.id, dayName: day.name, at, entries: day.slots.map(s => newEntry(s.options[0], sessions)) };
 }
 
+// Session ids and the order of the log come from the time, so two workouts on one day can't share it.
+export function pastDraft(date: Date, day: Day | undefined, sessions: Session[], now = Date.now()): Draft {
+  let at = Math.min(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTime(), now);
+  while (sessions.some(s => s.at === at)) at++;
+  const base = day ?? { id: 'loose', name: 'Workout', short: '', slots: [] };
+  return { ...startDraft(base, before(sessions, at), at), past: true };
+}
+
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 // Without a running workout this starts a loose one, outside the routine.
 export function withExercise(draft: Draft | undefined, exercise: string, sessions: Session[], at = Date.now()): Draft {
   const base = draft ?? { dayId: 'loose', dayName: 'Workout', at, entries: [] };
   if (base.entries.some(e => same(e.exercise, exercise))) return base;
-  return { ...base, entries: [...base.entries, newEntry(exercise, sessions)] };
+  return { ...base, entries: [...base.entries, newEntry(exercise, before(sessions, base.at))] };
 }
 
 export function knownExercises(plan: Plan, sessions: Session[]) {

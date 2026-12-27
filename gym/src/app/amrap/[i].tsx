@@ -1,7 +1,7 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { lastLine, readEntry, showLine, showTotal } from '../../gym/log';
+import { before, lastLine, readEntry, showLine, showTotal } from '../../gym/log';
 import { addReps, removeEntry, setEntry, useGym } from '../../store/gym';
 import { ink } from '../../theme';
 import { Button, TextLink } from '../../ui/Button';
@@ -18,9 +18,9 @@ export default function Amrap() {
   const entry = draft?.entries[i];
   if (!entry) return <Redirect href="/" />;
 
-  const last = lastLine(sessions, entry.exercise);
+  const last = lastLine(before(sessions, draft.at), entry.exercise);
   const line = readEntry(entry);
-  const counted = typing || !!entry.reps;
+  const counted = typing || draft.past || !!entry.reps;
 
   if (starts !== undefined) {
     return (
@@ -76,7 +76,7 @@ export default function Amrap() {
           {counted ? (
             <>
               <Button label="Save" onPress={done} disabled={!line} />
-              <TextLink label={entry.secs ? 'Go on counting' : 'Count live instead'} onPress={count} />
+              {!draft.past && <TextLink label={entry.secs ? 'Go on counting' : 'Count live instead'} onPress={count} />}
             </>
           ) : (
             <>

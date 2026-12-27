@@ -1,13 +1,13 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { lastLine, readEntry, showLine, showTotal } from '../gym/log';
+import { before, lastLine, readEntry, showLine, showTotal } from '../gym/log';
 import { finishDraft, setPlan, useGym } from '../store/gym';
 import { ink } from '../theme';
 import { Button } from '../ui/Button';
 import { Rest, RestStart } from '../ui/Rest';
 import { Screen } from '../ui/Screen';
-import { text } from '../ui/text';
+import { longDate, text } from '../ui/text';
 
 export default function Workout() {
   const { plan, draft, sessions } = useGym();
@@ -22,9 +22,9 @@ export default function Workout() {
   };
   const finish = () => {
     if (!missing.length) return done();
-    Alert.alert('Finish without these?', missing.join('\n'), [
+    Alert.alert(draft.past ? 'Save without these?' : 'Finish without these?', missing.join('\n'), [
       { text: 'Go back', style: 'cancel' },
-      { text: 'Finish', onPress: done },
+      { text: draft.past ? 'Save' : 'Finish', onPress: done },
     ]);
   };
 
@@ -32,7 +32,7 @@ export default function Workout() {
     <Screen
       footer={
         <>
-          {until === undefined ? (
+          {draft.past ? null : until === undefined ? (
             <RestStart
               seconds={plan.rest ?? 90}
               onChange={rest => setPlan({ ...plan, rest })}
@@ -41,15 +41,15 @@ export default function Workout() {
           ) : (
             <Rest until={until} onLonger={() => setUntil(until + 30_000)} onStop={() => setUntil(undefined)} />
           )}
-          <Button label="Finish workout" onPress={finish} disabled={missing.length === draft.entries.length} />
+          <Button label={draft.past ? 'Save workout' : 'Finish workout'} onPress={finish} disabled={missing.length === draft.entries.length} />
         </>
       }
     >
       <Text style={text.title}>{draft.dayName}</Text>
-      <Text style={text.dim}>Tap an exercise to start it.</Text>
+      <Text style={text.dim}>{draft.past ? `${longDate(draft.at)}. Tap an exercise to fill it in.` : 'Tap an exercise to start it.'}</Text>
       {draft.entries.map((entry, i) => {
         const line = readEntry(entry);
-        const last = lastLine(sessions, entry.exercise);
+        const last = lastLine(before(sessions, draft.at), entry.exercise);
         return (
           <Pressable
             key={i}
