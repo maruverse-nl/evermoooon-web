@@ -51,6 +51,7 @@ export function Count({ exercise, starts, ends, reps, target, onAdd, onOver }: P
         accessibilityLabel={`Count a rep, now ${reps}`}
         disabled={stage === 'ready'}
         onPressIn={() => onAdd(1)}
+        android_disableSound
         style={({ pressed }) => [styles.pad, stage === 'ready' && styles.ready, last && styles.last, pressed && styles.pressed]}
       >
         <Text style={[styles.reps, colour]} adjustsFontSizeToFit numberOfLines={1}>{stage === 'ready' ? seconds : reps}</Text>
