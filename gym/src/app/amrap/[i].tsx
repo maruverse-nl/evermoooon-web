@@ -101,7 +101,7 @@ export default function Amrap() {
       <Text style={text.title}>{entry.exercise}</Text>
       <Text style={text.dim}>{last ? `Last time ${showLine(last)}` : 'New'}</Text>
       {field('kg', 'Weight in kg')}
-      <Text style={[text.body, styles.how]}>Tap the big yellow area for every rep and press Done at the end. The clock keeps running during breaks.</Text>
+      <Text style={[text.body, styles.how]}>Tap the big yellow area for every rep and press Done at the end. Pause stops the clock until your next tap.</Text>
     </Screen>
   );
 }
