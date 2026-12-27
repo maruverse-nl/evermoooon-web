@@ -33,7 +33,7 @@ export default function Home() {
 
   const footer = (
     <>
-      <Button label="Log an exercise" onPress={() => router.push('/add')} />
+      <Button label="Start any exercise" onPress={() => router.push('/add')} />
       <View style={styles.second}>
         {draft && <Button label={`Continue ${draft.dayName.toLowerCase()}`} onPress={() => router.push('/workout')} quiet />}
         {!draft && over && <Button label="See your new exercises" onPress={() => router.push('/swap')} quiet />}

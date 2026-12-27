@@ -21,7 +21,7 @@ export default function Add() {
 
   return (
     <Screen footer={<Button label="Next" onPress={() => choose(findExercise(names, typed))} disabled={!typed.trim()} />}>
-      <Text style={text.title}>What did you do?</Text>
+      <Text style={text.title}>Which exercise?</Text>
       <TextInput
         accessibilityLabel="Name of the exercise"
         style={styles.input}
