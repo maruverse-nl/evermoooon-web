@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { lastLine, nextDay } from '../gym/log';
+import { lastLine, nextDay, readEntry } from '../gym/log';
 import { block, WEEKS } from '../gym/weeks';
 import { begin, dropDraft, useGym } from '../store/gym';
 import { Button, TextLink } from '../ui/Button';
@@ -21,8 +21,8 @@ export default function Home() {
   const day = plan.days.find(d => d.id === (draft?.dayId ?? picked)) ?? nextDay(plan, sessions);
   const name = day.name.toLowerCase();
 
-  const go = () => {
-    if (!draft) begin(day);
+  const startDay = () => {
+    begin(day);
     router.push('/workout');
   };
   const discard = () =>
@@ -33,14 +33,13 @@ export default function Home() {
 
   const footer = (
     <>
-      {over && !draft ? (
-        <>
-          <Button label="See your new exercises" onPress={() => router.push('/swap')} />
-          <TextLink label={`Start ${name} with the old ones`} onPress={go} />
-        </>
-      ) : (
-        <Button label={`${draft ? 'Continue' : 'Start'} ${name}`} onPress={go} disabled={!draft && !day.slots.length} />
-      )}
+      <Button label="Log an exercise" onPress={() => router.push('/add')} />
+      <View style={styles.second}>
+        {draft && <Button label={`Continue ${draft.dayName.toLowerCase()}`} onPress={() => router.push('/workout')} quiet />}
+        {!draft && over && <Button label="See your new exercises" onPress={() => router.push('/swap')} quiet />}
+        {!draft && !over && <Button label={`Start ${name}`} onPress={startDay} disabled={!day.slots.length} quiet />}
+      </View>
+      {!draft && over && <TextLink label={`Start ${name} with the old ones`} onPress={startDay} />}
       {draft && <TextLink label="Throw this workout away" onPress={discard} />}
       <View style={styles.links}>
         <TextLink label="Exercises" onPress={() => router.push('/exercises')} />
@@ -60,13 +59,15 @@ export default function Home() {
         chosen={day.id}
         onChoose={id => !draft && setChoice({ day: id, after: sessions[0]?.id })}
       />
-      <Text style={text.heading}>{day.name}</Text>
-      {day.slots.map(({ id, options: [exercise] }) => {
-        const last = lastLine(sessions, exercise);
+      <Text style={text.heading}>{draft ? `${draft.dayName}, in progress` : day.name}</Text>
+      {(draft?.entries.map(e => e.exercise) ?? day.slots.map(s => s.options[0])).map((exercise, i) => {
+        const line = draft ? readEntry(draft.entries[i]) : lastLine(sessions, exercise);
         return (
-          <View key={id} style={styles.exercise}>
+          <View key={i} style={styles.exercise}>
             <Text style={[text.body, styles.name]}>{exercise}</Text>
-            <Text style={text.dim}>{last ? last.kg ? `${last.kg} kg, ${last.reps} reps` : `${last.reps} reps` : 'new'}</Text>
+            <Text style={text.dim}>
+              {line ? `${line.kg ? `${line.kg} kg, ` : ''}${line.reps} reps` : draft ? 'not filled in' : 'new'}
+            </Text>
           </View>
         );
       })}
@@ -80,5 +81,6 @@ const styles = StyleSheet.create({
   exercise: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingTop: 12 },
   name: { flexShrink: 1 },
   ends: { marginTop: 22 },
+  second: { marginTop: 10 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 4 },
 });

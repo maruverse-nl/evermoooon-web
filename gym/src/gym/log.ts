@@ -14,17 +14,35 @@ export const lastLine = (sessions: Session[], exercise: string) =>
   sessions.flatMap(s => s.lines).find(l => l.exercise === exercise);
 
 export function nextDay(plan: Plan, sessions: Session[]) {
-  const last = plan.days.findIndex(d => d.id === sessions[0]?.dayId);
+  const ids = plan.days.map(d => d.id);
+  const last = ids.indexOf(sessions.find(s => ids.includes(s.dayId))?.dayId ?? '');
   return plan.days[(last + 1) % plan.days.length];
 }
 
+const newEntry = (exercise: string, sessions: Session[]): Entry => {
+  const kg = lastLine(sessions, exercise)?.kg;
+  return { exercise, kg: kg ? String(kg) : '', reps: '' };
+};
+
 export function startDraft(day: Day, sessions: Session[], at = Date.now()): Draft {
-  const entries = day.slots.map(({ options: [exercise] }) => {
-    const kg = lastLine(sessions, exercise)?.kg;
-    return { exercise, kg: kg ? String(kg) : '', reps: '' };
-  });
-  return { dayId: day.id, dayName: day.name, at, entries };
+  return { dayId: day.id, dayName: day.name, at, entries: day.slots.map(s => newEntry(s.options[0], sessions)) };
 }
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// Without a running workout this starts a loose one, outside the routine.
+export function withExercise(draft: Draft | undefined, exercise: string, sessions: Session[], at = Date.now()): Draft {
+  const base = draft ?? { dayId: 'loose', dayName: 'Workout', at, entries: [] };
+  if (base.entries.some(e => same(e.exercise, exercise))) return base;
+  return { ...base, entries: [...base.entries, newEntry(exercise, sessions)] };
+}
+
+export function knownExercises(plan: Plan, sessions: Session[]) {
+  const done = sessions.flatMap(s => s.lines.map(l => l.exercise));
+  return [...new Set([...done, ...plan.days.flatMap(d => d.slots.flatMap(s => s.options))])];
+}
+
+export const findExercise = (names: string[], typed: string) => names.find(n => same(n, typed)) ?? typed.trim();
 
 export function readEntry({ exercise, kg, reps, secs }: Entry): Line | undefined {
   const weight = Number(kg.trim().replace(',', '.'));

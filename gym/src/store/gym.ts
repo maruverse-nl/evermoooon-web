@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
-import { readEntries, startDraft } from '../gym/log';
+import { readEntries, startDraft, withExercise } from '../gym/log';
 import { startingPlan } from '../gym/routine';
 import type { Day, Draft, Entry, Line, Plan, Session, Slot } from '../gym/types';
 import { monday } from '../gym/weeks';
@@ -74,6 +74,15 @@ export const addReps = (i: number, n: number) => {
 
 export const begin = (day: Day) => setDraft(startDraft(day, gym.sessions));
 
+export function addExercise(exercise: string) {
+  const draft = withExercise(gym.draft, exercise, gym.sessions);
+  setDraft(draft);
+  return draft.entries.findIndex(e => e.exercise.toLowerCase() === exercise.toLowerCase());
+}
+
+export const removeEntry = (i: number) =>
+  gym.draft && setDraft({ ...gym.draft, entries: gym.draft.entries.filter((_, j) => j !== i) });
+
 export function dropDraft() {
   set({ draft: undefined });
   store(() => drop('draft'));
@@ -83,7 +92,7 @@ export function finishDraft() {
   if (!gym.draft) return;
   const { entries, ...rest } = gym.draft;
   const session: Session = { ...rest, id: rest.at.toString(36), lines: readEntries(entries) };
-  if (!gym.plan.start) setPlan({ ...gym.plan, start: monday(session.at) });
+  if (!gym.plan.start && gym.plan.days.some(d => d.id === session.dayId)) setPlan({ ...gym.plan, start: monday(session.at) });
   set({ sessions: [session, ...gym.sessions] });
   store(() => save(`session-${session.id}`, session));
   dropDraft();

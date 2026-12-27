@@ -4,7 +4,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { lastLine, readEntry, showLine, showTotal } from '../gym/log';
 import { finishDraft, setPlan, useGym } from '../store/gym';
 import { ink } from '../theme';
-import { Button } from '../ui/Button';
+import { Button, TextLink } from '../ui/Button';
 import { Rest, RestStart } from '../ui/Rest';
 import { Screen } from '../ui/Screen';
 import { text } from '../ui/text';
@@ -46,7 +46,7 @@ export default function Workout() {
       }
     >
       <Text style={text.title}>{draft.dayName}</Text>
-      <Text style={text.dim}>As many reps as possible. Tap an exercise to start.</Text>
+      <Text style={text.dim}>Tap an exercise to start it.</Text>
       {draft.entries.map((entry, i) => {
         const line = readEntry(entry);
         const last = lastLine(sessions, entry.exercise);
@@ -65,6 +65,7 @@ export default function Workout() {
           </Pressable>
         );
       })}
+      <TextLink label="Add an exercise" onPress={() => router.push('/add')} />
     </Screen>
   );
 }
