@@ -32,7 +32,7 @@ const useStyles = themed(ink => ({
   button: { minHeight: 64, borderRadius: 32, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.done },
   quiet: { backgroundColor: ink.open },
   pressed: { opacity: 0.6 },
-  label: { color: ink.onDone, fontSize: 20, fontWeight: '700' },
+  label: { textAlign: 'center', color: ink.onDone, fontSize: 20, fontWeight: '700' },
   plain: { color: ink.text },
   off: { color: ink.dim },
   link: { minHeight: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },

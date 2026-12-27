@@ -39,7 +39,7 @@ export default function Home() {
         {draft && <Button label={`Continue ${draft.dayName.toLowerCase()}${draft.past ? `, ${longDate(draft.at)}` : ''}`} onPress={() => router.push('/workout')} quiet />}
         {!draft && over && <Button label="See your new exercises" onPress={() => router.push('/swap')} quiet />}
         {!draft && !over && !!day.slots.length && <Button label={`Start ${name}`} onPress={startDay} quiet />}
-        {!draft && !over && !day.slots.length && <Button label={`Choose exercises for ${name}`} onPress={() => router.push('/routine')} quiet />}
+        {!draft && !over && !day.slots.length && <Button label="Choose exercises" onPress={() => router.push('/routine')} quiet />}
       </View>
       {!draft && over && <TextLink label={`Start ${name} with the old ones`} onPress={startDay} />}
       {!draft && (
@@ -50,7 +50,7 @@ export default function Home() {
       {draft && <TextLink label="Throw this workout away" onPress={discard} />}
       <View style={styles.links}>
         <TextLink label="Exercises" onPress={() => router.push('/exercises')} />
-        <TextLink label="Change routine" onPress={() => router.push('/routine')} />
+        <TextLink label="Routine" onPress={() => router.push('/routine')} />
         <TextLink label="Dark mode" onPress={() => router.push('/look')} />
       </View>
     </>
