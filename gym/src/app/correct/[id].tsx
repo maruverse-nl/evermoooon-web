@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { readEntries } from '../../gym/log';
-import type { Session } from '../../gym/types';
+import type { Entry, Session } from '../../gym/types';
 import { correct, deleteSession, useGym } from '../../store/gym';
 import { Button, TextLink } from '../../ui/Button';
 import { Fields } from '../../ui/Fields';
@@ -16,8 +16,8 @@ export default function Correct() {
 }
 
 function Form({ session }: { session: Session }) {
-  const [entries, setEntries] = useState(() =>
-    session.lines.map(l => ({ exercise: l.exercise, kg: l.kg ? String(l.kg) : '', reps: String(l.reps) })),
+  const [entries, setEntries] = useState<Entry[]>(() =>
+    session.lines.map(l => ({ exercise: l.exercise, kg: l.kg ? String(l.kg) : '', reps: String(l.reps), mins: l.mins })),
   );
   const lines = readEntries(entries);
 

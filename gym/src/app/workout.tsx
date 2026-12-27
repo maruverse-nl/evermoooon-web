@@ -1,10 +1,10 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
-import { lastLine, readEntry } from '../gym/log';
-import { finishDraft, setDraft, setPlan, useGym } from '../store/gym';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { lastLine, readEntry, showLine, showTotal } from '../gym/log';
+import { finishDraft, setPlan, useGym } from '../store/gym';
+import { ink } from '../theme';
 import { Button } from '../ui/Button';
-import { Fields } from '../ui/Fields';
 import { Rest, RestStart } from '../ui/Rest';
 import { Screen } from '../ui/Screen';
 import { text } from '../ui/text';
@@ -15,7 +15,6 @@ export default function Workout() {
   if (!draft) return <Redirect href="/" />;
 
   const missing = draft.entries.filter(e => !readEntry(e)).map(e => e.exercise);
-  const known = draft.entries.some(e => lastLine(sessions, e.exercise));
 
   const done = () => {
     finishDraft();
@@ -47,8 +46,33 @@ export default function Workout() {
       }
     >
       <Text style={text.title}>{draft.dayName}</Text>
-      <Text style={text.dim}>{known ? 'On the right: last time' : 'Weight and total reps per exercise'}</Text>
-      <Fields entries={draft.entries} onChange={entries => setDraft({ ...draft, entries })} last={e => lastLine(sessions, e)} />
+      <Text style={text.dim}>As many reps as possible. Tap an exercise to start.</Text>
+      {draft.entries.map((entry, i) => {
+        const line = readEntry(entry);
+        const last = lastLine(sessions, entry.exercise);
+        return (
+          <Pressable
+            key={i}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/amrap/[i]', params: { i } })}
+            style={({ pressed }) => [styles.row, line && styles.done, pressed && styles.pressed]}
+          >
+            <View style={styles.words}>
+              <Text style={styles.name}>{entry.exercise}</Text>
+              <Text style={line ? text.body : text.dim}>{line ? showLine(line) : last ? `Last time ${showLine(last)}` : 'New'}</Text>
+            </View>
+            {!!line?.kg && <Text style={styles.name}>{showTotal(line)}</Text>}
+          </Pressable>
+        );
+      })}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, marginTop: 10, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: ink.open },
+  done: { backgroundColor: ink.done },
+  pressed: { opacity: 0.6 },
+  words: { flex: 1 },
+  name: { color: ink.text, fontSize: 19, lineHeight: 26, fontWeight: '700' },
+});

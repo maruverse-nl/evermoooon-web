@@ -1,7 +1,8 @@
 import type { Day, Draft, Entry, Line, Plan, Session } from './types';
 import { inBlock, monday } from './weeks';
 
-export const showLine = ({ kg, reps }: Pick<Line, 'kg' | 'reps'>) => (kg ? `${kg} kg, ${reps} reps` : `${reps} reps`);
+export const showLine = ({ kg, reps, mins }: Omit<Line, 'exercise'>) =>
+  `${kg ? `${kg} kg, ` : ''}${reps} reps${mins ? ` in ${mins} min` : ''}`;
 
 export const showTotal = ({ kg, reps }: Pick<Line, 'kg' | 'reps'>) =>
   `${(Math.round(kg * reps * 100) / 100).toLocaleString('en-GB')} kg`;
@@ -23,11 +24,11 @@ export function startDraft(day: Day, sessions: Session[], at = Date.now()): Draf
   return { dayId: day.id, dayName: day.name, at, entries };
 }
 
-export function readEntry({ exercise, kg, reps }: Entry): Line | undefined {
+export function readEntry({ exercise, kg, reps, mins }: Entry): Line | undefined {
   const weight = Number(kg.trim().replace(',', '.'));
   const total = Number(reps.trim());
   if (!Number.isFinite(weight) || weight < 0 || !Number.isInteger(total) || total < 1) return;
-  return { exercise, kg: weight, reps: total };
+  return { exercise, kg: weight, reps: total, ...(mins && { mins }) };
 }
 
 export const readEntries = (entries: Entry[]) => entries.map(readEntry).filter(l => l !== undefined);

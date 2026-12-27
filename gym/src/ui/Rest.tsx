@@ -4,29 +4,24 @@ import { Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { ink } from '../theme';
 import { text } from './text';
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+export const Round = ({ label, name, onPress }: { label: string; name: string; onPress: () => void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={({ pressed }) => [styles.round, pressed && styles.pressed]}>
+    <Text style={text.heading}>{label}</Text>
+  </Pressable>
+);
 
 type StartProps = { seconds: number; onChange: (seconds: number) => void; onStart: () => void };
 
 export function RestStart({ seconds, onChange, onStart }: StartProps) {
-  const change = (sign: string, name: string, to: number) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={name}
-      disabled={to < 15 || to > 600}
-      onPress={() => onChange(to)}
-      style={({ pressed }) => [styles.round, pressed && styles.pressed]}
-    >
-      <Text style={text.heading}>{sign}</Text>
-    </Pressable>
-  );
   return (
     <View style={styles.row}>
-      {change('-', '15 seconds shorter', seconds - 15)}
+      <Round label="-" name="15 seconds shorter" onPress={() => onChange(Math.max(15, seconds - 15))} />
       <Pressable accessibilityRole="button" onPress={onStart} style={({ pressed }) => [styles.start, pressed && styles.pressed]}>
         <Text style={text.heading}>Rest {clock(seconds)}</Text>
       </Pressable>
-      {change('+', '15 seconds longer', seconds + 15)}
+      <Round label="+" name="15 seconds longer" onPress={() => onChange(Math.min(600, seconds + 15))} />
     </View>
   );
 }
@@ -64,7 +59,7 @@ export function Rest({ until, onLonger, onStop }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, marginBottom: 10 },
-  round: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
+  round: { minWidth: 64, height: 60, borderRadius: 30, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
   start: { flex: 1, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
   pressed: { opacity: 0.5 },
   running: { borderRadius: 30, paddingLeft: 26, paddingRight: 14, backgroundColor: ink.text },

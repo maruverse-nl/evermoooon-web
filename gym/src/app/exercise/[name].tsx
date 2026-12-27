@@ -31,7 +31,7 @@ export default function ExerciseHistory() {
           >
             <Text style={[text.body, styles.cell]}>{shortDate(p.at)}</Text>
             <Text style={[text.body, styles.cell]}>{p.kg ? `${p.kg} kg` : ''}</Text>
-            <Text style={[text.body, styles.cell]}>{p.reps} reps</Text>
+            <Text style={[text.body, styles.cell]}>{p.reps} reps{p.mins ? `\n${p.mins} min` : ''}</Text>
             {weighted && <Text style={[text.strong, styles.total]}>{p.kg ? showTotal(p) : ''}</Text>}
           </Pressable>
         ))}
@@ -43,7 +43,7 @@ export default function ExerciseHistory() {
 
 const styles = StyleSheet.create({
   table: { marginVertical: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: 6 },
   pressed: { opacity: 0.5 },
   cell: { flex: 1 },
   total: { width: 90, textAlign: 'right' },

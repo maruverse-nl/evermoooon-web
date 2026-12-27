@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { readEntries, startDraft } from '../gym/log';
 import { startingPlan } from '../gym/routine';
-import type { Day, Draft, Line, Plan, Session, Slot } from '../gym/types';
+import type { Day, Draft, Entry, Line, Plan, Session, Slot } from '../gym/types';
 import { monday } from '../gym/weeks';
 import { drop, keys, load, save } from './disk';
 
@@ -62,6 +62,15 @@ export function setDraft(draft: Draft) {
   set({ draft });
   store(() => save('draft', draft));
 }
+
+export const setEntry = (i: number, change: Partial<Entry>) =>
+  gym.draft && setDraft({ ...gym.draft, entries: gym.draft.entries.map((e, j) => (j === i ? { ...e, ...change } : e)) });
+
+// Counts from the stored number: two quick taps can land before the screen has drawn the first.
+export const addReps = (i: number, n: number) => {
+  const reps = Math.max(0, (Number(gym.draft?.entries[i]?.reps) || 0) + n);
+  setEntry(i, { reps: reps ? String(reps) : '' });
+};
 
 export const begin = (day: Day) => setDraft(startDraft(day, gym.sessions));
 
