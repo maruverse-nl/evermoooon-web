@@ -66,7 +66,7 @@ export function Count({ exercise, starts, reps, target, onAdd, onDone }: Props) 
         <Text style={[styles.reps, paused && styles.light]} adjustsFontSizeToFit numberOfLines={1}>{reps}</Text>
         <Text style={[text.heading, styles.onPad, paused && styles.light]}>{paused ? `Paused ${clock(seconds(pausedAt, now))}` : 'Tap for every rep'}</Text>
         {(paused || !!compare) && (
-          <Text style={[styles.compare, paused && styles.light]}>{paused ? 'Your next tap counts and starts the clock' : compare}</Text>
+          <Text style={[styles.compare, paused && styles.light]}>{paused ? 'Tap for your next rep to go on' : compare}</Text>
         )}
       </Pressable>
       <View style={styles.bottom}>
@@ -88,13 +88,13 @@ const useStyles = themed(ink => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, paddingVertical: 12 },
   name: { flex: 1 },
   clock: { color: ink.text, fontSize: 52, lineHeight: 62, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  pad: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.done },
+  pad: { flex: 1, marginHorizontal: 22, paddingHorizontal: 16, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.done },
   pressed: { opacity: 0.8 },
   paused: { backgroundColor: ink.strong },
   onPad: { color: ink.onDone },
   light: { color: ink.onStrong },
   reps: { color: ink.onDone, fontSize: 200, lineHeight: 220, fontWeight: '700' },
-  compare: { marginTop: 8, color: ink.onDone, fontSize: 20, lineHeight: 28 },
+  compare: { marginTop: 8, textAlign: 'center', color: ink.onDone, fontSize: 20, lineHeight: 28 },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 22, paddingVertical: 12 },
   wide: { flex: 1 },
   done: { paddingHorizontal: 22, paddingBottom: 14 },
