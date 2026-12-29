@@ -74,9 +74,11 @@ export const setEntry = (i: number, change: Partial<Entry>) =>
   gym.draft && setDraft({ ...gym.draft, entries: gym.draft.entries.map((e, j) => (j === i ? { ...e, ...change } : e)) });
 
 // Counts from the stored number: two quick taps can land before the screen has drawn the first.
-export const addReps = (i: number, n: number) => {
+// A round is what you do between two pauses. Leave it out to correct only the total.
+export const addReps = (i: number, n: number, round?: 'new' | 'same') => {
   const reps = Math.max(0, (Number(gym.draft?.entries[i]?.reps) || 0) + n);
-  setEntry(i, { reps: reps ? String(reps) : '' });
+  const before = round === 'new' ? 0 : Number(gym.draft?.entries[i]?.round) || 0;
+  setEntry(i, { reps: reps ? String(reps) : '', ...(round && { round: String(Math.max(0, before + n)) }) });
 };
 
 export const begin = (day: Day) => setDraft(startDraft(day, gym.sessions));

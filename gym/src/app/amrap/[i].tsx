@@ -1,6 +1,6 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { before, lastLine, readEntry, showLine, showTotal, stepsFor } from '../../gym/log';
 import { addReps, removeEntry, setEntry, useGym } from '../../store/gym';
 import { Button, TextLink } from '../../ui/Button';
@@ -8,6 +8,7 @@ import { Count } from '../../ui/Count';
 import { themed, useInk } from '../../ui/look';
 import { Round } from '../../ui/Rest';
 import { Screen } from '../../ui/Screen';
+import { Steps } from '../../ui/Steps';
 import { useText } from '../../ui/text';
 
 export default function Amrap() {
@@ -23,7 +24,7 @@ export default function Amrap() {
 
   const last = lastLine(before(sessions, draft.at), entry.exercise);
   const line = readEntry(entry);
-  const steps = line ? stepsFor(line.kg, line.reps) : [];
+  const steps = line?.round ? stepsFor(line.kg, line.round) : [];
   const counted = typing || draft.past || !!entry.reps;
 
   if (starts !== undefined) {
@@ -35,7 +36,11 @@ export default function Amrap() {
           starts={starts}
           reps={Number(entry.reps) || 0}
           target={last?.reps}
-          onAdd={n => addReps(i, n)}
+          round={Number(entry.round) || 0}
+          kg={Number(entry.kg.trim().replace(',', '.')) || 0}
+          step={entry.step}
+          onStep={step => setEntry(i, { step })}
+          onAdd={(n, round) => addReps(i, n, round)}
           onDone={secs => {
             setEntry(i, { secs });
             setTyping(true);
@@ -48,7 +53,7 @@ export default function Amrap() {
 
   // Goes on where the clock stopped. Reps typed by hand have no time, so counting starts over.
   const count = () => {
-    if (!entry.secs) setEntry(i, { reps: '' });
+    if (!entry.secs) setEntry(i, { reps: '', round: '' });
     setStarts(Date.now() - (entry.secs ?? 0) * 1000);
   };
   const done = () => router.dismissTo('/workout');
@@ -112,24 +117,27 @@ export default function Amrap() {
           {line.kg} kg × {line.reps} = {showTotal(line)}
         </Text>
       )}
+      {!!line && (
+        <View style={styles.last}>
+          <Text style={[text.body, styles.grow]}>Reps in your last round</Text>
+          <TextInput
+            accessibilityLabel="Reps in your last round"
+            style={styles.round}
+            value={entry.round ?? ''}
+            onChangeText={round => setEntry(i, { round })}
+            placeholder="0"
+            placeholderTextColor={ink.dim}
+            keyboardType="number-pad"
+            maxLength={4}
+            selectTextOnFocus
+          />
+        </View>
+      )}
       {!!steps.length && (
         <>
-          <Text style={[text.heading, styles.sum]}>Next time</Text>
+          <Text style={[text.heading, styles.next]}>Next time</Text>
           <View style={styles.steps}>
-            {steps.map(step => {
-              const on = entry.step === step;
-              return (
-                <Pressable
-                  key={step}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setEntry(i, { step: on ? undefined : step })}
-                  style={[styles.step, on && styles.on]}
-                >
-                  <Text style={[text.strong, on && styles.onText]}>{step > 0 ? '+' : ''}{step} kg</Text>
-                </Pressable>
-              );
-            })}
+            <Steps steps={steps} chosen={entry.step} onChoose={step => setEntry(i, { step })} />
           </View>
           {!!line?.next && <Text style={text.dim}>You start with {line.next} kg next time.</Text>}
         </>
@@ -146,10 +154,11 @@ const useStyles = themed(ink => ({
   input: { flex: 1, minWidth: 0, height: 88, padding: 0, paddingRight: 12, textAlign: 'right', color: ink.text, fontSize: 52, fontWeight: '700' },
   adjust: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   how: { marginTop: 18 },
-  steps: { flexDirection: 'row', gap: 10, marginVertical: 10 },
-  step: { flex: 1, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
-  on: { backgroundColor: ink.done },
-  onText: { color: ink.onDone },
+  last: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
+  grow: { flex: 1 },
+  round: { width: 96, height: 56, borderRadius: 12, textAlign: 'center', backgroundColor: ink.open, color: ink.text, fontSize: 24, fontWeight: '700' },
+  next: { marginTop: 14 },
+  steps: { flexDirection: 'row', marginVertical: 10 },
   sum: { marginTop: 20 },
   remove: { alignItems: 'flex-start', marginLeft: -12, marginTop: 12 },
 }));

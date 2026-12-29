@@ -21,7 +21,7 @@ export function nextDay(plan: Plan, sessions: Session[]) {
   return plan.days[(last + 1) % plan.days.length];
 }
 
-// More than 12 reps means the weight was light, fewer than 8 that it was heavy.
+// Looks at the last round. More than 12 reps means the weight was light, fewer than 8 that it was heavy.
 export function stepsFor(kg: number, reps: number) {
   if (reps > 12) return [2.5, 5, 10];
   if (reps < 8) return [-2.5, -5, -10].filter(step => kg + step > 0);
@@ -62,12 +62,14 @@ export function knownExercises(plan: Plan, sessions: Session[]) {
 
 export const findExercise = (names: string[], typed: string) => names.find(n => same(n, typed)) ?? typed.trim();
 
-export function readEntry({ exercise, kg, reps, secs, step }: Entry): Line | undefined {
+export function readEntry({ exercise, kg, reps, secs, round, step }: Entry): Line | undefined {
   const weight = Number(kg.trim().replace(',', '.'));
   const total = Number(reps.trim());
   if (!Number.isFinite(weight) || weight < 0 || !Number.isInteger(total) || total < 1) return;
-  const next = step && stepsFor(weight, total).includes(step) ? Math.round((weight + step) * 100) / 100 : undefined;
-  return { exercise, kg: weight, reps: total, ...(secs && { secs }), ...(next && { next }) };
+  const last = Number(round?.trim());
+  const known = Number.isInteger(last) && last >= 1 && last <= total;
+  const next = known && step && stepsFor(weight, last).includes(step) ? Math.round((weight + step) * 100) / 100 : undefined;
+  return { exercise, kg: weight, reps: total, ...(secs && { secs }), ...(known && { round: last }), ...(next && { next }) };
 }
 
 export const readEntries = (entries: Entry[]) => entries.map(readEntry).filter(l => l !== undefined);

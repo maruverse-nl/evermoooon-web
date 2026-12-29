@@ -1,23 +1,28 @@
 import { useKeepAwake } from 'expo-keep-awake';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { clock } from '../gym/log';
+import { clock, stepsFor } from '../gym/log';
 import { Button } from './Button';
 import { themed } from './look';
 import { Round } from './Rest';
+import { Steps } from './Steps';
 import { useText } from './text';
 
 type Props = {
   exercise: string;
   starts: number;
   reps: number;
+  round: number;
+  kg: number;
+  step?: number;
+  onStep: (step?: number) => void;
   target?: number;
-  onAdd: (n: number) => void;
+  onAdd: (n: number, round: 'new' | 'same') => void;
   onDone: (secs: number) => void;
 };
 
-export function Count({ exercise, starts, reps, target, onAdd, onDone }: Props) {
+export function Count({ exercise, starts, reps, round, kg, step, onStep, target, onAdd, onDone }: Props) {
   const text = useText();
   const styles = useStyles();
   useKeepAwake();
@@ -30,10 +35,12 @@ export function Count({ exercise, starts, reps, target, onAdd, onDone }: Props) 
   const [from, setFrom] = useState(starts); // moves forward by the length of every pause
   const [pausedAt, setPausedAt] = useState<number>();
   const paused = pausedAt !== undefined;
+  const fresh = useRef(true); // the next rep opens a new round
   const seconds = (since: number, until: number) => Math.max(0, Math.floor((until - since) / 1000));
   const secs = seconds(from, pausedAt ?? now);
 
   const pause = () => {
+    fresh.current = true;
     setNow(Date.now());
     setPausedAt(Date.now());
   };
@@ -43,8 +50,18 @@ export function Count({ exercise, starts, reps, target, onAdd, onDone }: Props) 
       setNow(Date.now());
       setPausedAt(undefined);
     }
-    onAdd(1);
+    onAdd(1, fresh.current ? 'new' : 'same');
+    fresh.current = false;
   };
+  // During a pause these correct the round you just did.
+  const correct = (n: number) => {
+    const opens = fresh.current && !paused && n > 0;
+    onAdd(n, opens ? 'new' : 'same');
+    if (opens) fresh.current = false;
+  };
+
+  // Every round starts under 8, so going down is only offered once you pause.
+  const steps = round > 12 || (paused && round > 0) ? stepsFor(kg, round) : [];
 
   const compare =
     target === undefined ? '' : reps < target ? `${target - reps} to go to last time` : reps === target ? 'Same as last time' : `${reps - target} more than last time`;
@@ -55,6 +72,11 @@ export function Count({ exercise, starts, reps, target, onAdd, onDone }: Props) 
         <Text style={[text.heading, styles.name]}>{exercise}</Text>
         <Text style={styles.clock}>{clock(secs)}</Text>
       </View>
+      {/* keeps its height when empty, so the pad never moves under your thumb */}
+      <View style={styles.weight}>
+        <Text style={text.strong}>{steps.length ? 'Next time' : kg ? `${kg} kg` : ''}</Text>
+        {!!steps.length && <Steps steps={steps} chosen={step} onChoose={onStep} />}
+      </View>
       {/* onPressIn: a sweaty thumb often slides, and a slid press never fires onPress */}
       <Pressable
         accessibilityRole="button"
@@ -64,14 +86,14 @@ export function Count({ exercise, starts, reps, target, onAdd, onDone }: Props) 
         style={({ pressed }) => [styles.pad, paused && styles.paused, pressed && styles.pressed]}
       >
         <Text style={[styles.reps, paused && styles.light]} adjustsFontSizeToFit numberOfLines={1}>{reps}</Text>
-        <Text style={[text.heading, styles.onPad, paused && styles.light]}>{paused ? `Paused ${clock(seconds(pausedAt, now))}` : 'Tap for every rep'}</Text>
+        <Text style={[text.heading, styles.onPad, paused && styles.light]}>{paused ? `Paused ${clock(seconds(pausedAt, now))}` : round < reps ? `${round} this round` : 'Tap for every rep'}</Text>
         {(paused || !!compare) && (
           <Text style={[styles.compare, paused && styles.light]}>{paused ? 'Tap for your next rep to go on' : compare}</Text>
         )}
       </Pressable>
       <View style={styles.bottom}>
-        <Round label="-1" name="1 rep less" onPress={() => onAdd(-1)} />
-        <Round label="+5" name="5 reps more" onPress={() => onAdd(5)} />
+        <Round label="-1" name="1 rep less" onPress={() => correct(-1)} />
+        <Round label="+5" name="5 reps more" onPress={() => correct(5)} />
         <View style={styles.wide}>
           <Button label="Pause" onPress={pause} disabled={paused} quiet />
         </View>
@@ -88,6 +110,7 @@ const useStyles = themed(ink => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, paddingVertical: 12 },
   name: { flex: 1 },
   clock: { color: ink.text, fontSize: 52, lineHeight: 62, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  weight: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 52, marginBottom: 12, paddingHorizontal: 22 },
   pad: { flex: 1, marginHorizontal: 22, paddingHorizontal: 16, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.done },
   pressed: { opacity: 0.8 },
   paused: { backgroundColor: ink.strong },
