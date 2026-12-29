@@ -1,7 +1,7 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
-import { before, lastLine, readEntry, showLine, showTotal } from '../../gym/log';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { before, lastLine, readEntry, showLine, showTotal, stepsFor } from '../../gym/log';
 import { addReps, removeEntry, setEntry, useGym } from '../../store/gym';
 import { Button, TextLink } from '../../ui/Button';
 import { Count } from '../../ui/Count';
@@ -23,6 +23,7 @@ export default function Amrap() {
 
   const last = lastLine(before(sessions, draft.at), entry.exercise);
   const line = readEntry(entry);
+  const steps = line ? stepsFor(line.kg, line.reps) : [];
   const counted = typing || draft.past || !!entry.reps;
 
   if (starts !== undefined) {
@@ -111,6 +112,28 @@ export default function Amrap() {
           {line.kg} kg × {line.reps} = {showTotal(line)}
         </Text>
       )}
+      {!!steps.length && (
+        <>
+          <Text style={[text.heading, styles.sum]}>Next time</Text>
+          <View style={styles.steps}>
+            {steps.map(step => {
+              const on = entry.step === step;
+              return (
+                <Pressable
+                  key={step}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setEntry(i, { step: on ? undefined : step })}
+                  style={[styles.step, on && styles.on]}
+                >
+                  <Text style={[text.strong, on && styles.onText]}>{step > 0 ? '+' : ''}{step} kg</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {!!line?.next && <Text style={text.dim}>You start with {line.next} kg next time.</Text>}
+        </>
+      )}
       <View style={styles.remove}>
         <TextLink label="Remove from this workout" onPress={remove} danger />
       </View>
@@ -123,6 +146,10 @@ const useStyles = themed(ink => ({
   input: { flex: 1, minWidth: 0, height: 88, padding: 0, paddingRight: 12, textAlign: 'right', color: ink.text, fontSize: 52, fontWeight: '700' },
   adjust: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   how: { marginTop: 18 },
+  steps: { flexDirection: 'row', gap: 10, marginVertical: 10 },
+  step: { flex: 1, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
+  on: { backgroundColor: ink.done },
+  onText: { color: ink.onDone },
   sum: { marginTop: 20 },
   remove: { alignItems: 'flex-start', marginLeft: -12, marginTop: 12 },
 }));
