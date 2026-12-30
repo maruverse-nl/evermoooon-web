@@ -10,5 +10,7 @@ export const useText = themed(ink => ({
 
 export const shortDate = (d: Date | number) =>
   new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+export const dayDate = (d: Date | number) =>
+  new Date(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 export const longDate = (d: Date | number) =>
   new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });

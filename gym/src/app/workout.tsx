@@ -1,9 +1,10 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
-import { before, lastLine, readEntry, showLine, showTotal, total } from '../gym/log';
-import { finishDraft, setPlan, useGym } from '../store/gym';
+import { before, LOOSE, lastLine, readEntry, showLine, showTotal, total } from '../gym/log';
+import { finishDraft, setDraft, setPlan, useGym } from '../store/gym';
 import { Button } from '../ui/Button';
+import { Days } from '../ui/Days';
 import { themed } from '../ui/look';
 import { Rest, RestStart } from '../ui/Rest';
 import { Screen } from '../ui/Screen';
@@ -14,6 +15,7 @@ export default function Workout() {
   const styles = useStyles();
   const { plan, draft, sessions } = useGym();
   const [until, setUntil] = useState<number>();
+  const [asks] = useState(draft?.dayId === LOOSE.id); // stays, so a wrong tap can be put right
   if (!draft) return <Redirect href="/" />;
 
   const missing = draft.entries.filter(e => !readEntry(e)).map(e => e.exercise);
@@ -43,7 +45,13 @@ export default function Workout() {
           ) : (
             <Rest until={until} onLonger={() => setUntil(until + 30_000)} onStop={() => setUntil(undefined)} />
           )}
-          <Button label={draft.past ? 'Save workout' : 'Finish workout'} onPress={finish} disabled={missing.length === draft.entries.length} />
+          {asks && missing.length < draft.entries.length && (
+            <>
+              <Text style={text.strong}>Which day is this workout?</Text>
+              <Days days={plan.days} chosen={draft.dayId} onChoose={({ id, name }) => setDraft({ ...draft, dayId: id, dayName: name })} />
+            </>
+          )}
+          <Button label={draft.past ? 'Save workout' : 'Finish workout'} onPress={finish} disabled={missing.length === draft.entries.length || draft.dayId === LOOSE.id} />
         </>
       }
     >
@@ -61,7 +69,7 @@ export default function Workout() {
           >
             <View style={styles.words}>
               <Text style={[styles.name, line && styles.doneText]}>{entry.exercise}</Text>
-              <Text style={line ? [text.body, styles.doneText] : text.dim}>{line ? showLine(line) : last ? `Last time ${showLine(last)}` : 'New'}</Text>
+              <Text style={line ? [text.body, styles.doneText] : text.dim}>{line ? showLine(line) : last ? `Last time ${showLine(last)}` : 'New'}{!line && entry.rounds ? `, ${entry.rounds} rounds` : ''}</Text>
             </View>
             {!!line && !!total(line) && <Text style={[styles.name, styles.doneText]}>{showTotal(line)}</Text>}
           </Pressable>

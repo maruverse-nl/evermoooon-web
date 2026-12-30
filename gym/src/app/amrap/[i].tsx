@@ -42,6 +42,8 @@ export default function Amrap() {
           kg={Number(entry.kg.trim().replace(',', '.')) || 0}
           step={entry.step}
           onStep={step => setEntry(i, { step, want: undefined })}
+          nth={entry.nth ?? 0}
+          rounds={entry.rounds}
           want={entry.want ?? (nextKg(entry) ? String(nextKg(entry)) : '')}
           onWant={want => setEntry(i, { want, step: undefined })}
           onAdd={(n, round) => addReps(i, n, round)}
@@ -58,7 +60,7 @@ export default function Amrap() {
 
   // Goes on where the clock stopped. Reps typed by hand have no time, so counting starts over.
   const count = () => {
-    if (!entry.secs) setEntry(i, { reps: '', round: '', parts: undefined });
+    if (!entry.secs) setEntry(i, { reps: '', round: '', parts: undefined, nth: undefined });
     setStarts(Date.now() - (entry.secs ?? 0) * 1000);
   };
   const done = () => router.dismissTo('/workout');
@@ -131,7 +133,7 @@ export default function Amrap() {
       ) : (
         <>
           {field('kg', entry.parts ? 'Last weight in kg' : 'Weight in kg')}
-          {!counted && <Text style={[text.body, styles.how]}>Press Start and tap the screen for every rep.</Text>}
+          {!counted && <Text style={[text.body, styles.how]}>{entry.rounds ? `Do ${entry.rounds} rounds of 8 to 12 reps. Press Start, tap the screen for every rep and press Pause after each round.` : 'Press Start and tap the screen for every rep.'}</Text>}
           {counted && field('reps', 'Total reps')}
           {counted && (
             <View style={styles.adjust}>

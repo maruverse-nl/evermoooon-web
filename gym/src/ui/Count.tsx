@@ -17,6 +17,8 @@ type Props = {
   kg: number;
   step?: number;
   onStep: (step?: number) => void;
+  nth: number;
+  rounds?: number;
   want: string;
   onWant: (kg: string) => void;
   target?: number;
@@ -24,7 +26,7 @@ type Props = {
   onDone: (secs: number) => void;
 };
 
-export function Count({ exercise, starts, reps, round, kg, step, onStep, want, onWant, target, onAdd, onDone }: Props) {
+export function Count({ exercise, starts, reps, round, kg, step, onStep, nth, rounds, want, onWant, target, onAdd, onDone }: Props) {
   const text = useText();
   const styles = useStyles();
   const ink = useInk();
@@ -107,9 +109,9 @@ export function Count({ exercise, starts, reps, round, kg, step, onStep, want, o
         style={({ pressed }) => [styles.pad, paused && styles.paused, pressed && styles.pressed]}
       >
         <Text style={[styles.reps, paused && styles.light]} adjustsFontSizeToFit numberOfLines={1}>{reps}</Text>
-        <Text style={[text.heading, styles.onPad, paused && styles.light]}>{paused ? `Paused ${clock(seconds(pausedAt, now))}` : round < reps ? `${round} this round` : 'Tap for every rep'}</Text>
+        <Text style={[text.heading, styles.onPad, paused && styles.light]}>{paused ? `Paused ${clock(seconds(pausedAt, now))}` : rounds && nth ? `Round ${nth} of ${Math.max(nth, rounds)}, ${round} ${round === 1 ? 'rep' : 'reps'}` : round < reps ? `${round} this round` : 'Tap for every rep'}</Text>
         {(paused || !!compare) && (
-          <Text style={[styles.compare, paused && styles.light]}>{paused ? 'Tap for your next rep to go on' : compare}</Text>
+          <Text style={[styles.compare, paused && styles.light]}>{paused ? (rounds && nth >= rounds ? `All ${rounds} rounds done` : 'Tap for your next rep to go on') : compare}</Text>
         )}
       </Pressable>
       <View style={styles.bottom}>

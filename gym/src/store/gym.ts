@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { newRound, pastDraft, readEntries, startDraft, withExercise } from '../gym/log';
 import { emptyPlan } from '../gym/routine';
-import type { Day, Draft, Entry, Line, Plan, Session, Slot } from '../gym/types';
+import type { Day, Draft, Entry, Plan, Session, Slot } from '../gym/types';
 import { monday } from '../gym/weeks';
 import { drop, keys, load, save } from './disk';
 
@@ -63,7 +63,7 @@ export const changeSlots = (dayId: string, change: (slots: Slot[]) => Slot[]) =>
 export const addSlot = (dayId: string, options: string[]) =>
   changeSlots(dayId, slots => [...slots, { id: Date.now().toString(36), options }]);
 
-export const clearRoutine = () => setPlan({ ...emptyPlan, rest: gym.plan.rest });
+export const clearRoutine = () => setPlan({ days: gym.plan.days.map(d => ({ ...d, slots: [] })), rest: gym.plan.rest });
 
 export function setDraft(draft: Draft) {
   set({ draft });
@@ -104,21 +104,26 @@ export function dropDraft() {
   store(() => drop('draft'));
 }
 
+// The first workout of a routine day starts the four weeks, an older one typed in later doesn't.
+function startWeeks({ dayId, at }: Session) {
+  if (gym.plan.start || monday(at) !== monday(Date.now())) return;
+  if (gym.plan.days.some(d => d.id === dayId)) setPlan({ ...gym.plan, start: monday(at) });
+}
+
 export function finishDraft() {
   if (!gym.draft) return;
-  const { entries, dayId, dayName, at, past } = gym.draft;
+  const { entries, dayId, dayName, at } = gym.draft;
   const session: Session = { id: at.toString(36), dayId, dayName, at, lines: readEntries(entries) };
-  // an old workout doesn't start the four weeks
-  if (!gym.plan.start && (!past || monday(at) === monday(Date.now())) && gym.plan.days.some(d => d.id === session.dayId)) setPlan({ ...gym.plan, start: monday(session.at) });
+  startWeeks(session);
   set({ sessions: [session, ...gym.sessions].sort((a, b) => b.at - a.at) });
   store(() => save(`session-${session.id}`, session));
   dropDraft();
 }
 
-export function correct(session: Session, lines: Line[]) {
-  const next = { ...session, lines };
-  set({ sessions: gym.sessions.map(s => (s.id === session.id ? next : s)) });
-  store(() => save(`session-${session.id}`, next));
+export function correct(next: Session) {
+  startWeeks(next);
+  set({ sessions: gym.sessions.map(s => (s.id === next.id ? next : s)) });
+  store(() => save(`session-${next.id}`, next));
 }
 
 export function deleteSession(id: string) {

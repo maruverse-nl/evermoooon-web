@@ -1,6 +1,9 @@
 import type { Day, Draft, Entry, Line, Part, Plan, Session } from './types';
 import { inBlock, monday } from './weeks';
 
+export const LOOSE = { id: 'loose', name: 'Workout' }; // no day chosen yet
+export const OTHER = { id: 'other', name: 'Other workout' }; // on purpose not a day of the routine
+
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 type Lifted = Pick<Line, 'kg' | 'reps' | 'parts'>;
@@ -37,21 +40,21 @@ export function stepsFor(kg: number, reps: number) {
   return [];
 }
 
-const newEntry = (exercise: string, sessions: Session[]): Entry => {
+const newEntry = (exercise: string, sessions: Session[], rounds?: number): Entry => {
   const last = lastLine(sessions, exercise);
   const kg = last?.next ?? last?.kg;
-  return { exercise, kg: kg ? String(kg) : '', reps: '' };
+  return { exercise, kg: kg ? String(kg) : '', reps: '', ...(rounds && { rounds }) };
 };
 
 export function startDraft(day: Day, sessions: Session[], at = Date.now()): Draft {
-  return { dayId: day.id, dayName: day.name, at, entries: day.slots.map(s => newEntry(s.options[0], sessions)) };
+  return { dayId: day.id, dayName: day.name, at, entries: day.slots.map(s => newEntry(s.options[0], sessions, s.rounds)) };
 }
 
 // Session ids and the order of the log come from the time, so two workouts on one day can't share it.
 export function pastDraft(date: Date, day: Day | undefined, sessions: Session[], now = Date.now()): Draft {
   let at = Math.min(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTime(), now);
   while (sessions.some(s => s.at === at)) at++;
-  const base = day ?? { id: 'loose', name: 'Workout', short: '', slots: [] };
+  const base = day ?? { ...OTHER, short: '', slots: [] };
   return { ...startDraft(base, before(sessions, at), at), past: true };
 }
 
@@ -59,7 +62,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 
 // Without a running workout this starts a loose one, outside the routine.
 export function withExercise(draft: Draft | undefined, exercise: string, sessions: Session[], at = Date.now()): Draft {
-  const base = draft ?? { dayId: 'loose', dayName: 'Workout', at, entries: [] };
+  const base = draft ?? { dayId: LOOSE.id, dayName: LOOSE.name, at, entries: [] };
   if (base.entries.some(e => same(e.exercise, exercise))) return base;
   return { ...base, entries: [...base.entries, newEntry(exercise, before(sessions, base.at))] };
 }
@@ -86,7 +89,7 @@ export function nextKg({ kg, round, step, want }: Entry) {
 
 export function newRound(entry: Entry): Entry {
   const [now, next] = [readKg(entry.kg) ?? 0, nextKg(entry)];
-  const base = { ...entry, step: undefined, want: undefined };
+  const base = { ...entry, step: undefined, want: undefined, nth: (entry.nth ?? 0) + 1 };
   if (now === next) return base;
   const done = (Number(entry.reps) || 0) - sumReps(entry.parts);
   const parts = done > 0 ? [...(entry.parts ?? []), { kg: now, reps: done }] : entry.parts;

@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, StyleSheet, Text } from 'react-native';
 import { readEntries } from '../../gym/log';
 import type { Entry, Session } from '../../gym/types';
 import { correct, deleteSession, useGym } from '../../store/gym';
 import { Button, TextLink } from '../../ui/Button';
+import { Days } from '../../ui/Days';
 import { Fields } from '../../ui/Fields';
 import { Screen } from '../../ui/Screen';
 import { longDate, useText } from '../../ui/text';
@@ -18,13 +19,15 @@ export default function Correct() {
 
 function Form({ session }: { session: Session }) {
   const text = useText();
+  const { plan } = useGym();
   const [entries, setEntries] = useState<Entry[]>(() =>
     session.lines.map(l => ({ exercise: l.exercise, kg: l.kg ? String(l.kg) : '', reps: String(l.reps), secs: l.secs, round: String(l.round ?? (l.next ? l.reps : '')), step: l.next && l.next - l.kg, parts: l.parts })),
   );
+  const [day, setDay] = useState({ id: session.dayId, name: session.dayName });
   const lines = readEntries(entries);
 
   const save = () => {
-    correct(session, lines);
+    correct({ ...session, dayId: day.id, dayName: day.name, lines });
     router.back();
   };
   const remove = () =>
@@ -42,9 +45,15 @@ function Form({ session }: { session: Session }) {
         </>
       }
     >
-      <Text style={text.title}>{session.dayName}</Text>
+      <Text style={text.title}>{day.name}</Text>
       <Text style={text.dim}>{longDate(session.at)}</Text>
+      <Text style={[text.heading, styles.which]}>Which day was this?</Text>
+      <Days days={plan.days} chosen={day.id} onChoose={setDay} />
       <Fields entries={entries} onChange={setEntries} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  which: { marginTop: 20 },
+});

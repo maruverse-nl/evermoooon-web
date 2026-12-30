@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
-import { lastLine, nextDay, readEntry, showLine } from '../gym/log';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { lastLine, LOOSE, nextDay, readEntry, showLine } from '../gym/log';
 import { block, WEEKS } from '../gym/weeks';
 import { begin, dropDraft, useGym } from '../store/gym';
 import { Button, TextLink } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
-import { longDate, useText } from '../ui/text';
+import { dayDate, longDate, useText } from '../ui/text';
 import { useNow } from '../ui/useNow';
 
 export default function Home() {
@@ -22,6 +22,9 @@ export default function Home() {
   const day = plan.days.find(d => d.id === (draft?.dayId ?? picked)) ?? nextDay(plan, sessions);
   const name = day.name.toLowerCase();
 
+  const ready = !draft && !over && !!day.slots.length;
+  const saved = sessions[0];
+
   const startDay = () => {
     begin(day);
     router.push('/workout');
@@ -34,13 +37,17 @@ export default function Home() {
 
   const footer = (
     <>
-      <Button label="Start any exercise" onPress={() => router.push('/add')} />
+      {draft && <Button label={`Continue ${draft.dayName.toLowerCase()}${draft.past ? `, ${longDate(draft.at)}` : ''}`} onPress={() => router.push('/workout')} />}
+      {!draft && over && <Button label="See your new exercises" onPress={() => router.push('/swap')} />}
+      {ready && <Button label={`Start ${name}`} onPress={startDay} />}
       <View style={styles.second}>
-        {draft && <Button label={`Continue ${draft.dayName.toLowerCase()}${draft.past ? `, ${longDate(draft.at)}` : ''}`} onPress={() => router.push('/workout')} quiet />}
-        {!draft && over && <Button label="See your new exercises" onPress={() => router.push('/swap')} quiet />}
-        {!draft && !over && !!day.slots.length && <Button label={`Start ${name}`} onPress={startDay} quiet />}
-        {!draft && !over && !day.slots.length && <Button label="Choose exercises" onPress={() => router.push('/routine')} quiet />}
+        <Button label="Start any exercise" onPress={() => router.push('/add')} quiet={!!draft || over || ready} />
       </View>
+      {!draft && !over && !day.slots.length && (
+        <View style={styles.second}>
+          <Button label="Choose exercises" onPress={() => router.push('/routine')} quiet />
+        </View>
+      )}
       {!draft && over && <TextLink label={`Start ${name} with the old ones`} onPress={startDay} />}
       {!draft && (
         <View style={styles.second}>
@@ -64,10 +71,19 @@ export default function Home() {
         sessions={sessions}
         start={start}
         week={week}
-        chosen={day.id}
+        chosen={draft ? (draft.past ? '' : draft.dayId) : day.id}
+        label={draft ? 'Now' : 'Next'}
         onChoose={id => !draft && setChoice({ day: id, after: sessions[0]?.id })}
       />
+      {!!saved && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/workouts')} style={({ pressed }) => [styles.saved, pressed && styles.pressed]}>
+          <Text style={text.dim}>Last saved, tap for all workouts</Text>
+          <Text style={text.strong}>{saved.dayName}, {dayDate(saved.at)}</Text>
+          {sessions.some(s => s.dayId === LOOSE.id) && <Text style={text.strong}>A workout has no day yet. Tap to choose it.</Text>}
+        </Pressable>
+      )}
       <Text style={text.heading}>{draft ? `${draft.dayName}, in progress` : day.name}</Text>
+      {draft && <Text style={text.dim}>Not saved yet. Tap Continue, then {draft.past ? 'Save' : 'Finish'} workout.</Text>}
       {(draft?.entries.map(e => e.exercise) ?? day.slots.map(s => s.options[0])).map((exercise, i) => {
         const line = draft ? readEntry(draft.entries[i]) : lastLine(sessions, exercise);
         return (
@@ -88,6 +104,8 @@ export default function Home() {
 const styles = StyleSheet.create({
   title: { marginTop: 24 },
   exercise: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingTop: 12 },
+  saved: { marginBottom: 22 },
+  pressed: { opacity: 0.5 },
   name: { flexShrink: 1 },
   ends: { marginTop: 22 },
   second: { marginTop: 10 },
