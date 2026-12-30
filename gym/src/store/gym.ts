@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
-import { newRound, pastDraft, readEntries, startDraft, withExercise } from '../gym/log';
+import { LOOSE, newRound, nextDay, pastDraft, readEntries, startDraft, withExercise } from '../gym/log';
 import { emptyPlan } from '../gym/routine';
 import type { Day, Draft, Entry, Plan, Session, Slot } from '../gym/types';
 import { monday } from '../gym/weeks';
@@ -39,12 +39,13 @@ export async function open() {
     load<Draft>('draft').catch(() => undefined),
     load<Look>('look').catch(() => undefined),
   ]);
-  set({
-    plan: plan ?? emptyPlan,
-    sessions: sessions.filter(s => s !== undefined).sort((a, b) => b.at - a.at),
-    draft,
-    look,
-  });
+  const days = plan ?? emptyPlan;
+  const saved = sessions.filter(s => s !== undefined).sort((a, b) => b.at - a.at);
+  set({ plan: days, sessions: saved, draft, look });
+  if (draft?.dayId === LOOSE.id) {
+    const { id, name } = nextDay(days, saved);
+    setDraft({ ...draft, dayId: id, dayName: name, free: true });
+  }
 }
 
 export function setLook(look?: Look) {
@@ -90,8 +91,10 @@ export const begin = (day: Day) => setDraft(startDraft(day, gym.sessions));
 
 export const beginPast = (date: Date, day?: Day) => setDraft(pastDraft(date, day, gym.sessions));
 
-export function addExercise(exercise: string) {
-  const draft = withExercise(gym.draft, exercise, gym.sessions);
+export function addExercise(exercise: string, dayId?: string) {
+  const { plan, sessions } = gym;
+  const day = plan.days.find(d => d.id === dayId) ?? nextDay(plan, sessions);
+  const draft = withExercise(gym.draft, exercise, sessions, day);
   setDraft(draft);
   return draft.entries.findIndex(e => e.exercise.toLowerCase() === exercise.toLowerCase());
 }

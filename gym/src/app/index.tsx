@@ -41,7 +41,7 @@ export default function Home() {
       {!draft && over && <Button label="See your new exercises" onPress={() => router.push('/swap')} />}
       {ready && <Button label={`Start ${name}`} onPress={startDay} />}
       <View style={styles.second}>
-        <Button label="Start any exercise" onPress={() => router.push('/add')} quiet={!!draft || over || ready} />
+        <Button label="Start any exercise" onPress={() => router.push({ pathname: '/add', params: { day: day.id } })} quiet={!!draft || over || ready} />
       </View>
       {!draft && !over && !day.slots.length && (
         <View style={styles.second}>
@@ -79,7 +79,7 @@ export default function Home() {
         <Pressable accessibilityRole="button" onPress={() => router.push('/workouts')} style={({ pressed }) => [styles.saved, pressed && styles.pressed]}>
           <Text style={text.dim}>Last saved, tap for all workouts</Text>
           <Text style={text.strong}>{saved.dayName}, {dayDate(saved.at)}</Text>
-          {sessions.some(s => s.dayId === LOOSE.id) && <Text style={text.strong}>A workout has no day yet. Tap to choose it.</Text>}
+          {sessions.some(s => s.dayId === LOOSE.id) && <Text style={text.strong}>One workout is not ticked off yet. Tap to fix it.</Text>}
         </Pressable>
       )}
       <Text style={text.heading}>{draft ? `${draft.dayName}, in progress` : day.name}</Text>

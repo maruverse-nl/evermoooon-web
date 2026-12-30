@@ -1,7 +1,7 @@
 import type { Day, Draft, Entry, Line, Part, Plan, Session } from './types';
 import { inBlock, monday } from './weeks';
 
-export const LOOSE = { id: 'loose', name: 'Workout' }; // no day chosen yet
+export const LOOSE = { id: 'loose', name: 'Workout' }; // saved before 1.6, not tied to the routine
 export const OTHER = { id: 'other', name: 'Other workout' }; // on purpose not a day of the routine
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -60,9 +60,9 @@ export function pastDraft(date: Date, day: Day | undefined, sessions: Session[],
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-// Without a running workout this starts a loose one, outside the routine.
-export function withExercise(draft: Draft | undefined, exercise: string, sessions: Session[], at = Date.now()): Draft {
-  const base = draft ?? { dayId: LOOSE.id, dayName: LOOSE.name, at, entries: [] };
+// Without a running workout this starts one, which counts for the given day.
+export function withExercise(draft: Draft | undefined, exercise: string, sessions: Session[], day: Pick<Day, 'id' | 'name'>, at = Date.now()): Draft {
+  const base = draft ?? { dayId: day.id, dayName: day.name, at, entries: [], free: true };
   if (base.entries.some(e => same(e.exercise, exercise))) return base;
   return { ...base, entries: [...base.entries, newEntry(exercise, before(sessions, base.at))] };
 }

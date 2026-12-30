@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput } from 'react-native';
 import { findExercise, knownExercises } from '../gym/log';
@@ -13,12 +13,13 @@ export default function Add() {
   const styles = useStyles();
   const ink = useInk();
   const { plan, sessions } = useGym();
+  const { day } = useLocalSearchParams<{ day?: string }>();
   const [typed, setTyped] = useState('');
   const names = knownExercises(plan, sessions);
   const matches = names.filter(n => n.toLowerCase().includes(typed.trim().toLowerCase()));
 
   const choose = (name: string) => {
-    const i = addExercise(name);
+    const i = addExercise(name, day);
     router.replace({ pathname: '/amrap/[i]', params: { i } });
   };
 

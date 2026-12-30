@@ -24,7 +24,7 @@ export default function Workouts() {
             <View style={styles.words}>
               <Text style={text.strong}>{s.dayName}, {dayDate(s.at)}</Text>
               <Text style={text.dim}>{s.lines.map(l => l.exercise).join(', ')}</Text>
-              {s.dayId === LOOSE.id && <Text style={text.strong}>Tap to choose which day this was</Text>}
+              {s.dayId === LOOSE.id && <Text style={text.strong}>Tap to tick it off as lower, upper or full</Text>}
             </View>
             {!!kg && <Text style={text.strong}>{showTotal({ kg, reps: 1 })}</Text>}
           </Pressable>

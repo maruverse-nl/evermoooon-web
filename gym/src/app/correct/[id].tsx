@@ -47,7 +47,7 @@ function Form({ session }: { session: Session }) {
     >
       <Text style={text.title}>{day.name}</Text>
       <Text style={text.dim}>{longDate(session.at)}</Text>
-      <Text style={[text.heading, styles.which]}>Which day was this?</Text>
+      <Text style={[text.heading, styles.which]}>Counts as</Text>
       <Days days={plan.days} chosen={day.id} onChoose={setDay} />
       <Fields entries={entries} onChange={setEntries} />
     </Screen>

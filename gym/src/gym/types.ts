@@ -12,4 +12,5 @@ export type Session = { id: string; dayId: string; dayName: string; at: number; 
 export type Entry = { exercise: string; kg: string; reps: string; secs?: number; round?: string; step?: number; want?: string; parts?: Part[]; rounds?: number; nth?: number };
 // step is the kg to go up or down after this round, want is a weight typed in during a pause,
 // rounds is how many the routine asks for, nth is the one you are in
-export type Draft = { dayId: string; dayName: string; at: number; entries: Entry[]; past?: boolean }; // past means typed in afterwards
+export type Draft = { dayId: string; dayName: string; at: number; entries: Entry[]; past?: boolean; free?: boolean };
+// past means typed in afterwards, free that it began with any exercise and not with a day of the routine
