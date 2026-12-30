@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { Plan, Session } from '../gym/types';
 import { WEEKS, weekOf } from '../gym/weeks';
 import { themed } from './look';
@@ -7,9 +7,9 @@ import { useText } from './text';
 const weekday = (at: number) => new Date(at).toLocaleDateString('en-GB', { weekday: 'short' });
 const weeks = Array.from({ length: WEEKS }, (_, i) => i);
 
-type Props = { plan: Plan; sessions: Session[]; start: string; week: number; chosen: string; label: string; onChoose: (dayId: string) => void };
+type Props = { plan: Plan; sessions: Session[]; start: string; week: number; };
 
-export function Card({ plan, sessions, start, week, chosen, label, onChoose }: Props) {
+export function Card({ plan, sessions, start, week }: Props) {
   const text = useText();
   const styles = useStyles();
   return (
@@ -21,24 +21,21 @@ export function Card({ plan, sessions, start, week, chosen, label, onChoose }: P
       {plan.days.map(day => {
         const done = weeks.map(w => sessions.find(s => s.dayId === day.id && weekOf(s.at, start) === w));
         return (
-          <Pressable
+          <View
             key={day.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: chosen === day.id }}
+            accessible
             accessibilityLabel={`${day.name}, done in ${done.filter(Boolean).length} of ${WEEKS} weeks`}
-            onPress={() => onChoose(day.id)}
             style={styles.row}
           >
             <Text style={[text.strong, styles.name]}>{day.short}</Text>
             {done.map((s, w) => {
-              const next = !s && w === week && chosen === day.id;
               return (
-                <View key={w} style={[styles.cell, s && styles.done, next && styles.next]}>
-                  <Text style={[text.strong, s && styles.doneText, next && styles.nextText]}>{s ? weekday(s.at) : next ? label : ''}</Text>
+                <View key={w} style={[styles.cell, s && styles.done]}>
+                  {!!s && <Text style={[text.strong, styles.doneText]}>{weekday(s.at)}</Text>}
                 </View>
               );
             })}
-          </Pressable>
+          </View>
         );
       })}
     </View>
@@ -54,6 +51,4 @@ const useStyles = themed(ink => ({
   cell: { flex: 1, height: 50, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
   done: { backgroundColor: ink.done },
   doneText: { color: ink.onDone },
-  next: { backgroundColor: ink.text },
-  nextText: { color: ink.page },
 }));

@@ -25,6 +25,14 @@ export const showSum = (line: Lifted) =>
 export const lastLine = (sessions: Session[], exercise: string) =>
   sessions.flatMap(s => s.lines).find(l => l.exercise === exercise);
 
+// Before 1.6 a workout begun with any exercise wasn't tied to a day. The newest was the one that was next.
+export function tieLoose(plan: Plan, sessions: Session[]) {
+  const { id, name } = nextDay(plan, sessions);
+  return sessions.map((s, i) =>
+    s.dayId !== LOOSE.id ? s : i === 0 ? { ...s, dayId: id, dayName: name } : { ...s, dayId: OTHER.id, dayName: OTHER.name },
+  );
+}
+
 export const before = (sessions: Session[], at: number) => sessions.filter(s => s.at < at);
 
 export function nextDay(plan: Plan, sessions: Session[]) {

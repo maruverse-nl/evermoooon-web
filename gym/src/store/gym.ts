@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
-import { LOOSE, newRound, nextDay, pastDraft, readEntries, startDraft, withExercise } from '../gym/log';
+import { LOOSE, newRound, nextDay, pastDraft, readEntries, startDraft, tieLoose, withExercise } from '../gym/log';
 import { emptyPlan } from '../gym/routine';
 import { fill } from '../gym/suggested';
 import type { Day, Draft, Entry, Plan, Session, Slot } from '../gym/types';
@@ -41,9 +41,11 @@ export async function open() {
     load<Look>('look').catch(() => undefined),
   ]);
   const days = fill(plan ?? emptyPlan);
-  const saved = sessions.filter(s => s !== undefined).sort((a, b) => b.at - a.at);
+  const stored = sessions.filter(s => s !== undefined).sort((a, b) => b.at - a.at);
+  const saved = tieLoose(days, stored);
   set({ plan: days, sessions: saved, draft, look });
   if (!plan?.filled) setPlan(days);
+  saved.filter(s => !stored.includes(s)).forEach(correct);
   if (draft?.dayId === LOOSE.id) {
     const { id, name } = nextDay(days, saved);
     setDraft({ ...draft, dayId: id, dayName: name, free: true });
