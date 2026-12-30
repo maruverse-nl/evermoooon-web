@@ -25,7 +25,7 @@ export default function Suggested() {
     <Screen footer={<Button label={chosen.length === 1 ? 'Use this workout' : `Use these ${chosen.length} workouts`} onPress={use} disabled={!chosen.length} />}>
       <Text style={text.title}>Routine to build muscle</Text>
       <Text style={text.body}>
-        Do each workout once a week, 8 to 12 reps a round. That trains chest, back, quads and hamstrings twice. Core is short, so you can do it right after another workout.
+        Do each workout once a week, 8 to 12 reps a round. That trains chest, back, quads and hamstrings twice. Core is short, so you can do it right after another workout. Pure means the Pure Strength machines.
       </Text>
       {suggested.map(day => {
         const on = chosen.includes(day.id);

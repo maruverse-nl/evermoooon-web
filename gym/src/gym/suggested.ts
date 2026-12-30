@@ -1,48 +1,50 @@
 import type { Day, Plan } from './types';
 
-type Pick = [rounds: number, ...options: string[]]; // the second exercise is for after the swap
+type Pick = [rounds: number, ...options: string[]]; // the first exercise is for now, the others come after a swap
 
+// Machines go by their Technogym names, Pure is the Pure Strength line. Full body is all free weights.
 // Done once a week each, this is 10 rounds for chest, back, quads and hamstrings, spread over two days.
 const week: { id: string; name: string; short: string; picks: Pick[] }[] = [
   {
     id: 'lower', name: 'Lower body', short: 'Lower',
     picks: [
-      [3, 'Back squat', 'Front squat'],
-      [3, 'Romanian deadlift', 'Dumbbell Romanian deadlift'],
-      [3, 'Leg press', 'Bulgarian split squat'],
-      [3, 'Seated leg curl', 'Lying leg curl'],
-      [4, 'Standing calf raise', 'Seated calf raise'],
+      [3, 'Hack squat (Pure)', 'Leg press (Pure)'],
+      [3, 'Leg curl', 'Leg curl (Pure)'],
+      [3, 'Leg extension', 'Leg extension (Pure)'],
+      [3, 'Standing leg curl (Pure)'],
+      [3, 'Hip thrust (Pure)'],
+      [4, 'Calf (Pure)', 'Seated calf (Pure)'],
     ],
   },
   {
     id: 'upper', name: 'Upper body', short: 'Upper',
     picks: [
-      [3, 'Bench press', 'Dumbbell bench press'],
-      [3, 'Lat pulldown', 'Pull-up'],
-      [3, 'Incline dumbbell press', 'Incline bench press'],
-      [3, 'Seated cable row', 'Chest-supported row'],
-      [3, 'Overhead press', 'Dumbbell shoulder press'],
-      [3, 'Barbell curl', 'Hammer curl'],
-      [3, 'Triceps pushdown', 'Overhead triceps extension'],
+      [3, 'Incline chest press (Pure)'],
+      [3, 'Pulldown (Pure)', 'Lat machine'],
+      [3, 'Wide chest press (Pure)', 'Chest press (Pure)'],
+      [3, 'Low row (Pure)', 'Row (Pure)'],
+      [3, 'Shoulder press (Pure)', 'Shoulder press'],
+      [3, 'Biceps (Pure)', 'Arm curl'],
+      [3, 'Seated dip (Pure)', 'Arm extension'],
     ],
   },
   {
     id: 'core', name: 'Core', short: 'Core',
     picks: [
-      [3, 'Cable crunch', 'Decline sit-up'],
+      [3, 'Abdominal crunch'],
+      [3, 'Lower back'],
+      [3, 'Rotary torso'],
       [3, 'Hanging knee raise', 'Hanging leg raise'],
-      [3, 'Pallof press', 'Cable woodchop'],
-      [3, 'Back extension'],
     ],
   },
   {
     id: 'full', name: 'Full body', short: 'Full',
     picks: [
-      [4, 'Hack squat', 'Leg extension'],
-      [4, 'Machine chest press', 'Cable fly'],
-      [4, 'One-arm dumbbell row', 'Barbell row'],
-      [4, 'Lying leg curl', 'Seated leg curl'],
-      [3, 'Lateral raise', 'Cable lateral raise'],
+      [4, 'Barbell back squat', 'Front squat'],
+      [4, 'Barbell bench press', 'Incline bench press', 'Decline bench press'],
+      [4, 'Romanian deadlift', 'Dumbbell Romanian deadlift'],
+      [4, 'Barbell row', 'Pull-up'],
+      [3, 'Dumbbell lateral raise'],
     ],
   },
 ];
