@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { lastLine, showLine, showTotal, total } from '../gym/log';
+import { historyOf, lastLine, showAmount, showLine, totalOf } from '../gym/log';
 import { useGym } from '../store/gym';
 import { Screen } from '../ui/Screen';
 import { useText } from '../ui/text';
@@ -12,10 +12,11 @@ export default function Exercises() {
   return (
     <Screen>
       <Text style={text.title}>Exercises</Text>
-      {!!names.length && <Text style={text.dim}>Last time, with the total weight on the right</Text>}
+      {!!names.length && <Text style={text.dim}>Last time, with all you ever lifted on the right</Text>}
       {!names.length && <Text style={[text.body, styles.empty]}>They show up here after your first workout.</Text>}
       {names.map(name => {
         const last = lastLine(sessions, name)!;
+        const all = totalOf(historyOf(sessions, name));
         return (
           <Pressable
             key={name}
@@ -27,7 +28,7 @@ export default function Exercises() {
               <Text style={text.strong}>{name}</Text>
               <Text style={text.dim}>{showLine(last)}</Text>
             </View>
-            {!!total(last) && <Text style={text.strong}>{showTotal(last)}</Text>}
+            {!!all && <Text style={text.strong}>{showAmount(all)}</Text>}
           </Pressable>
         );
       })}

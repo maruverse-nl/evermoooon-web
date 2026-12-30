@@ -16,6 +16,7 @@ type Props = {
   reps: number;
   round: number;
   kg: number;
+  body?: boolean;
   step?: number;
   own?: boolean;
   onStep: (step?: number, own?: boolean) => void;
@@ -28,7 +29,7 @@ type Props = {
   onDone: (secs: number) => void;
 };
 
-export function Count({ exercise, starts, reps, round, kg, step, own, onStep, nth, rounds, want, onWant, target, onAdd, onDone }: Props) {
+export function Count({ exercise, starts, reps, round, kg, body, step, own, onStep, nth, rounds, want, onWant, target, onAdd, onDone }: Props) {
   const text = useText();
   const styles = useStyles();
   const ink = useInk();
@@ -71,7 +72,7 @@ export function Count({ exercise, starts, reps, round, kg, step, own, onStep, nt
   };
 
   // Every round starts under 8, so going down is only offered once you pause.
-  const steps = round > 12 || (paused && round > 0) ? stepsFor(kg, round) : [];
+  const steps = !body && (round > 12 || (paused && round > 0)) ? stepsFor(kg, round) : [];
 
   const compare =
     target === undefined ? '' : reps < target ? `${target - reps} to go to last time` : reps === target ? 'Same as last time' : `${reps - target} more than last time`;
@@ -84,7 +85,9 @@ export function Count({ exercise, starts, reps, round, kg, step, own, onStep, nt
       </View>
       {/* keeps its height when empty, so the pad never moves under your thumb */}
       <View style={styles.weight}>
-        {paused && custom ? (
+        {body ? (
+          <Text style={text.strong}>Body weight</Text>
+        ) : paused && custom ? (
           <Custom kg={kg} step={own ? step : undefined} onChoose={s => onStep(s, true)} />
         ) : (
           <>
@@ -93,7 +96,7 @@ export function Count({ exercise, starts, reps, round, kg, step, own, onStep, nt
           </>
         )}
       </View>
-      {paused && (
+      {paused && !body && (
         <View style={styles.weight}>
           <Text style={[text.strong, styles.name]}>Weight for your next round</Text>
           <TextInput

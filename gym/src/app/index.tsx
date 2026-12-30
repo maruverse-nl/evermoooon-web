@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { lastLine, nextDay, readEntry, showLine } from '../gym/log';
-import { block } from '../gym/weeks';
+import { byWeek, lastLine, nextDay, readEntry, showAmount, showLine } from '../gym/log';
+import { block, monday } from '../gym/weeks';
 import { begin, dropDraft, useGym } from '../store/gym';
 import { Button, TextLink } from '../ui/Button';
 import { Screen } from '../ui/Screen';
@@ -24,6 +24,7 @@ export default function Home() {
 
   const ready = !draft && !over && !!day.slots.length;
   const saved = sessions[0];
+  const week = byWeek(sessions)[0];
 
   const startDay = () => {
     begin(day);
@@ -83,6 +84,13 @@ export default function Home() {
         label={draft ? 'Now' : 'Next'}
         onChoose={id => !draft && setChoice({ day: id, after: sessions[0]?.id })}
       />
+      <Pressable accessibilityRole="button" onPress={() => router.push('/weeks')} style={({ pressed }) => [styles.lifted, pressed && styles.pressed]}>
+        <View>
+          <Text style={text.strong}>Lifted this week</Text>
+          <Text style={text.dim}>Tap for every week</Text>
+        </View>
+        <Text style={text.heading}>{showAmount(week?.start === monday(now) ? week.kg : 0)}</Text>
+      </Pressable>
       {over && <Text style={[text.body, styles.new]}>You did four weeks with these exercises. Time for new ones.</Text>}
       {!over && plan.start && <Text style={[text.dim, styles.new]}>New exercises on Monday {longDate(ends)}</Text>}
       {!!saved && (
@@ -103,6 +111,7 @@ export default function Home() {
 const styles = StyleSheet.create({
   title: { marginTop: 24 },
   exercise: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingTop: 12 },
+  lifted: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 },
   saved: { marginTop: 24 },
   past: { marginTop: 16 },
   pressed: { opacity: 0.5 },

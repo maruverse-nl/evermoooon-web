@@ -27,7 +27,7 @@ export function Fields({ entries, onChange }: Props) {
     );
     return (
       <View key={i} style={styles.exercise}>
-        <Text style={text.strong}>{entry.exercise}</Text>
+        <Text style={text.strong}>{entry.exercise}{entry.body ? ', body weight' : ''}</Text>
         <View style={styles.boxes}>
           {field('kg')}
           {field('reps')}

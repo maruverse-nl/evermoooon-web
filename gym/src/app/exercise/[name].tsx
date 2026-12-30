@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { clock, historyOf, partsOf, showKg, showTotal, total } from '../../gym/log';
+import { clock, historyOf, partsOf, showAmount, showKg, showTotal, total, totalOf } from '../../gym/log';
 import { useGym } from '../../store/gym';
 import { Chart } from '../../ui/Chart';
 import { Screen } from '../../ui/Screen';
@@ -11,13 +11,22 @@ export default function ExerciseHistory() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const past = historyOf(useGym().sessions, name);
   const weighted = past.some(p => total(p) > 0);
+  const loaded = past.some(p => !p.body && total(p) > 0); // your own weight says little, there the reps are the progress
+  const reps = past.reduce((sum, p) => sum + p.reps, 0);
   return (
     <Screen>
       <Text style={text.title}>{name}</Text>
+      {!!past.length && (
+        <View style={styles.all}>
+          <Text style={text.dim}>{weighted ? 'Total lifted, all time' : 'Total reps, all time'}</Text>
+          <Text style={text.title}>{weighted ? showAmount(totalOf(past)) : reps.toLocaleString('en-GB')}</Text>
+          {weighted && <Text style={text.dim}>in {reps.toLocaleString('en-GB')} reps</Text>}
+        </View>
+      )}
       {past.length > 1 && (
         <Chart
-          points={past.map(p => ({ at: p.at, value: weighted ? Math.max(...partsOf(p).map(q => q.kg)) : p.reps }))}
-          unit={weighted ? 'kg' : 'reps'}
+          points={past.map(p => ({ at: p.at, value: loaded ? Math.max(...partsOf(p).map(q => q.kg)) : p.reps }))}
+          unit={loaded ? 'kg' : 'reps'}
         />
       )}
       <View style={styles.table}>
@@ -43,6 +52,7 @@ export default function ExerciseHistory() {
 }
 
 const styles = StyleSheet.create({
+  all: { marginTop: 12 },
   table: { marginVertical: 16 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: 6 },
   pressed: { opacity: 0.5 },

@@ -6,17 +6,29 @@ export const OTHER = { id: 'other', name: 'Other workout' }; // on purpose not a
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-type Lifted = Pick<Line, 'kg' | 'reps' | 'parts'>;
+type Lifted = Pick<Line, 'kg' | 'reps' | 'parts' | 'body'>;
 const sumReps = (parts: Part[] = []) => parts.reduce((n, p) => n + p.reps, 0);
 
 export const partsOf = ({ kg, reps, parts = [] }: Lifted): Part[] => [...parts, { kg, reps: reps - sumReps(parts) }];
 export const total = (line: Lifted) => partsOf(line).reduce((n, p) => n + p.kg * p.reps, 0);
-export const showKg = (line: Lifted) => (total(line) ? `${partsOf(line).map(p => p.kg).join(' / ')} kg` : '');
+export const showKg = (line: Lifted) => (line.body ? 'body weight' : total(line) ? `${partsOf(line).map(p => p.kg).join(' / ')} kg` : '');
 
 export const showLine = ({ secs, ...line }: Omit<Line, 'exercise'>) =>
-  `${total(line) ? `${showKg(line)}, ` : ''}${line.reps} reps${secs ? ` in ${clock(secs)}` : ''}`;
+  `${showKg(line) && `${showKg(line)}, `}${line.reps} reps${secs ? ` in ${clock(secs)}` : ''}`;
 
-export const showTotal = (line: Lifted) => `${(Math.round(total(line) * 100) / 100).toLocaleString('en-GB')} kg`;
+export const showAmount = (kg: number) => `${(Math.round(kg * 100) / 100).toLocaleString('en-GB')} kg`;
+export const showTotal = (line: Lifted) => showAmount(total(line));
+
+export const totalOf = (lines: Line[]) => lines.reduce((kg, l) => kg + total(l), 0);
+
+// Newest week first, weeks without a workout are left out.
+export function byWeek(sessions: Session[]) {
+  const starts = [...new Set(sessions.map(s => monday(s.at)))];
+  return starts.map(start => {
+    const own = sessions.filter(s => monday(s.at) === start);
+    return { start, count: own.length, kg: totalOf(own.flatMap(s => s.lines)) };
+  });
+}
 
 export const showSum = (line: Lifted) =>
   partsOf(line).map(p => `${p.kg} kg × ${p.reps}`).join(' + ');
@@ -48,10 +60,13 @@ export function stepsFor(kg: number, reps: number) {
   return [];
 }
 
+// What you filled in last as your own weight.
+export const bodyKg = (lines: Pick<Line, 'kg' | 'body'>[]) => lines.find(l => l.body && l.kg)?.kg;
+
 const newEntry = (exercise: string, sessions: Session[], rounds?: number): Entry => {
   const last = lastLine(sessions, exercise);
-  const kg = last?.next ?? last?.kg;
-  return { exercise, kg: kg ? String(kg) : '', reps: '', ...(rounds && { rounds }) };
+  const kg = last?.body && last.kg ? bodyKg(sessions.flatMap(s => s.lines)) : (last?.next ?? last?.kg);
+  return { exercise, kg: kg ? String(kg) : '', reps: '', ...(rounds && { rounds }), ...(last?.body && { body: true }) };
 };
 
 export function startDraft(day: Day, sessions: Session[], at = Date.now()): Draft {
@@ -111,15 +126,15 @@ export function newRound(entry: Entry): Entry {
 }
 
 export function readEntry(entry: Entry): Line | undefined {
-  const { exercise, kg, reps, secs, round, parts } = entry;
+  const { exercise, kg, reps, secs, round, parts, body } = entry;
   const weight = readKg(kg);
   const total = Number(reps.trim());
   if (weight === undefined || !Number.isInteger(total) || total < 1 || total <= sumReps(parts)) return;
   const last = Number(round?.trim());
   const known = Number.isInteger(last) && last >= 1 && last <= total;
-  const step = known || entry.own ? stepFrom(weight, entry) : undefined;
+  const step = !body && (known || entry.own) ? stepFrom(weight, entry) : undefined;
   const next = step && round2(weight + step);
-  return { exercise, kg: weight, reps: total, ...(secs && { secs }), ...(known && { round: last }), ...(next && { next }), ...(parts?.length && { parts }) };
+  return { exercise, kg: weight, reps: total, ...(secs && { secs }), ...(known && { round: last }), ...(next && { next }), ...(parts?.length && { parts }), ...(body && { body }) };
 }
 
 export const readEntries = (entries: Entry[]) => entries.map(readEntry).filter(l => l !== undefined);
@@ -131,7 +146,7 @@ export function gained(sessions: Session[], start: string, exercise: string) {
   const past = historyOf(inBlock(sessions, start), exercise);
   if (!past.length) return 'not done';
   const [first, last] = [past[0], past[past.length - 1]];
-  if (!last.kg) return showLine(last);
+  if (!last.kg || last.body) return showLine(last);
   return first.kg === last.kg ? `${last.kg} kg` : `${first.kg} to ${last.kg} kg`;
 }
 

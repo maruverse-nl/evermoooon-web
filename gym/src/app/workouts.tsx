@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { showTotal, total } from '../gym/log';
+import { showAmount, totalOf } from '../gym/log';
 import { block, WEEKS } from '../gym/weeks';
 import { useGym } from '../store/gym';
 import { Card } from '../ui/Card';
@@ -16,7 +16,7 @@ export default function Workouts() {
       <Text style={text.title}>Saved workouts</Text>
       <Text style={text.dim}>{sessions.length ? 'Tap one to see or change it.' : 'Nothing saved yet.'}</Text>
       {sessions.map(s => {
-        const kg = s.lines.reduce((sum, l) => sum + total(l), 0);
+        const kg = totalOf(s.lines);
         return (
           <Pressable
             key={s.id}
@@ -28,7 +28,7 @@ export default function Workouts() {
               <Text style={text.strong}>{s.dayName}, {dayDate(s.at)}</Text>
               <Text style={text.dim}>{s.lines.map(l => l.exercise).join(', ')}</Text>
             </View>
-            {!!kg && <Text style={text.strong}>{showTotal({ kg, reps: 1 })}</Text>}
+            {!!kg && <Text style={text.strong}>{showAmount(kg)}</Text>}
           </Pressable>
         );
       })}

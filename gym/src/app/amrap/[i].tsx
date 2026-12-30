@@ -1,7 +1,7 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
-import { before, clock, lastLine, nextKg, partsOf, readEntry, showLine, showSum, showTotal, stepsFor, total } from '../../gym/log';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { before, bodyKg, clock, lastLine, nextKg, partsOf, readEntries, readEntry, showLine, showSum, showTotal, stepsFor, total } from '../../gym/log';
 import { addReps, removeEntry, setEntry, useGym } from '../../store/gym';
 import { Button, TextLink } from '../../ui/Button';
 import { Count } from '../../ui/Count';
@@ -42,6 +42,7 @@ export default function Amrap() {
           target={last?.reps}
           round={Number(entry.round) || 0}
           kg={Number(entry.kg.trim().replace(',', '.')) || 0}
+          body={entry.body}
           step={entry.step}
           own={entry.own}
           onStep={(step, own) => setEntry(i, { step, own, want: undefined })}
@@ -70,6 +71,12 @@ export default function Amrap() {
   const remove = () => {
     done();
     removeEntry(i);
+  };
+  // Your own weight comes back from the last time you filled it in, the other weight from the last time you used one.
+  const toggleBody = () => {
+    const mine = bodyKg([...readEntries(draft.entries), ...sessions.flatMap(s => s.lines)]);
+    const kg = entry.body ? (last?.body ? undefined : last?.kg) : mine;
+    setEntry(i, { body: !entry.body, kg: kg ? String(kg) : '', step: undefined, own: undefined, want: undefined });
   };
   const field = (key: 'kg' | 'reps', label: string) => (
     <View style={styles.box}>
@@ -135,7 +142,18 @@ export default function Amrap() {
         </View>
       ) : (
         <>
-          {field('kg', entry.parts ? 'Last weight in kg' : 'Weight in kg')}
+          {field('kg', entry.body ? 'Your body weight in kg' : entry.parts ? 'Last weight in kg' : 'Weight in kg')}
+          {!entry.parts && (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: !!entry.body }}
+              onPress={toggleBody}
+              style={[styles.body, entry.body && styles.on]}
+            >
+              <Text style={[text.strong, entry.body && styles.onText]}>Body weight</Text>
+            </Pressable>
+          )}
+          {entry.body && <Text style={text.dim}>Fill in what you weigh to count it in your totals, or leave it empty to count only reps.</Text>}
           {!counted && <Text style={[text.body, styles.how]}>{entry.rounds ? `Do ${entry.rounds} rounds of 8 to 12 reps. Press Start, tap the screen for every rep and press Pause after each round.` : 'Press Start and tap the screen for every rep.'}</Text>}
           {counted && field('reps', 'Total reps')}
           {counted && (
@@ -172,7 +190,7 @@ export default function Amrap() {
           )}
         </>
       )}
-      {!!line && (
+      {!!line && !line.body && (
         <View style={styles.next}>
           <Text style={text.heading}>{!steps.length ? 'Other weight next workout?' : steps[0] > 0 ? 'Go heavier next workout?' : 'Go lighter next workout?'}</Text>
           {!!line.round && (
@@ -218,6 +236,9 @@ const useStyles = themed(ink => ({
   steps: { flexDirection: 'row', marginVertical: 10 },
   did: { marginTop: 18 },
   row: { flexDirection: 'row', marginTop: 6 },
+  body: { alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center', marginTop: 10, marginBottom: 6, paddingHorizontal: 18, borderRadius: 24, backgroundColor: ink.open },
+  on: { backgroundColor: ink.done },
+  onText: { color: ink.onDone },
   custom: { flexDirection: 'row', marginBottom: 10 },
   remove: { alignItems: 'flex-start', marginLeft: -12, marginTop: 12 },
 }));
