@@ -1,13 +1,22 @@
-import type { Day, Draft, Entry, Line, Plan, Session } from './types';
+import type { Day, Draft, Entry, Line, Part, Plan, Session } from './types';
 import { inBlock, monday } from './weeks';
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-export const showLine = ({ kg, reps, secs }: Omit<Line, 'exercise'>) =>
-  `${kg ? `${kg} kg, ` : ''}${reps} reps${secs ? ` in ${clock(secs)}` : ''}`;
+type Lifted = Pick<Line, 'kg' | 'reps' | 'parts'>;
+const sumReps = (parts: Part[] = []) => parts.reduce((n, p) => n + p.reps, 0);
 
-export const showTotal = ({ kg, reps }: Pick<Line, 'kg' | 'reps'>) =>
-  `${(Math.round(kg * reps * 100) / 100).toLocaleString('en-GB')} kg`;
+export const partsOf = ({ kg, reps, parts = [] }: Lifted): Part[] => [...parts, { kg, reps: reps - sumReps(parts) }];
+export const total = (line: Lifted) => partsOf(line).reduce((n, p) => n + p.kg * p.reps, 0);
+export const showKg = (line: Lifted) => (total(line) ? `${partsOf(line).map(p => p.kg).join(' / ')} kg` : '');
+
+export const showLine = ({ secs, ...line }: Omit<Line, 'exercise'>) =>
+  `${total(line) ? `${showKg(line)}, ` : ''}${line.reps} reps${secs ? ` in ${clock(secs)}` : ''}`;
+
+export const showTotal = (line: Lifted) => `${(Math.round(total(line) * 100) / 100).toLocaleString('en-GB')} kg`;
+
+export const showSum = (line: Lifted) =>
+  partsOf(line).map(p => `${p.kg} kg × ${p.reps}`).join(' + ');
 
 // Sessions are always newest first.
 export const lastLine = (sessions: Session[], exercise: string) =>
@@ -62,14 +71,36 @@ export function knownExercises(plan: Plan, sessions: Session[]) {
 
 export const findExercise = (names: string[], typed: string) => names.find(n => same(n, typed)) ?? typed.trim();
 
-export function readEntry({ exercise, kg, reps, secs, round, step }: Entry): Line | undefined {
+const readKg = (kg: string) => {
   const weight = Number(kg.trim().replace(',', '.'));
+  return Number.isFinite(weight) && weight >= 0 ? weight : undefined;
+};
+const round2 = (kg: number) => Math.round(kg * 100) / 100;
+
+// The weight of the next round: what was typed, or else the chosen step.
+export function nextKg({ kg, round, step, want }: Entry) {
+  const now = readKg(kg) ?? 0;
+  if (want?.trim()) return readKg(want) ?? now;
+  return step && stepsFor(now, Number(round) || 0).includes(step) ? round2(now + step) : now;
+}
+
+export function newRound(entry: Entry): Entry {
+  const [now, next] = [readKg(entry.kg) ?? 0, nextKg(entry)];
+  const base = { ...entry, step: undefined, want: undefined };
+  if (now === next) return base;
+  const done = (Number(entry.reps) || 0) - sumReps(entry.parts);
+  const parts = done > 0 ? [...(entry.parts ?? []), { kg: now, reps: done }] : entry.parts;
+  return { ...base, kg: next ? String(next) : '', parts };
+}
+
+export function readEntry({ exercise, kg, reps, secs, round, step, parts }: Entry): Line | undefined {
+  const weight = readKg(kg);
   const total = Number(reps.trim());
-  if (!Number.isFinite(weight) || weight < 0 || !Number.isInteger(total) || total < 1) return;
+  if (weight === undefined || !Number.isInteger(total) || total < 1 || total <= sumReps(parts)) return;
   const last = Number(round?.trim());
   const known = Number.isInteger(last) && last >= 1 && last <= total;
-  const next = known && step && stepsFor(weight, last).includes(step) ? Math.round((weight + step) * 100) / 100 : undefined;
-  return { exercise, kg: weight, reps: total, ...(secs && { secs }), ...(known && { round: last }), ...(next && { next }) };
+  const next = known && step && stepsFor(weight, last).includes(step) ? round2(weight + step) : undefined;
+  return { exercise, kg: weight, reps: total, ...(secs && { secs }), ...(known && { round: last }), ...(next && { next }), ...(parts?.length && { parts }) };
 }
 
 export const readEntries = (entries: Entry[]) => entries.map(readEntry).filter(l => l !== undefined);

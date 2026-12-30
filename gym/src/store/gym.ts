@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
-import { pastDraft, readEntries, startDraft, withExercise } from '../gym/log';
+import { newRound, pastDraft, readEntries, startDraft, withExercise } from '../gym/log';
 import { emptyPlan } from '../gym/routine';
 import type { Day, Draft, Entry, Line, Plan, Session, Slot } from '../gym/types';
 import { monday } from '../gym/weeks';
@@ -76,9 +76,14 @@ export const setEntry = (i: number, change: Partial<Entry>) =>
 // Counts from the stored number: two quick taps can land before the screen has drawn the first.
 // A round is what you do between two pauses. Leave it out to correct only the total.
 export const addReps = (i: number, n: number, round?: 'new' | 'same') => {
-  const reps = Math.max(0, (Number(gym.draft?.entries[i]?.reps) || 0) + n);
-  const before = round === 'new' ? 0 : Number(gym.draft?.entries[i]?.round) || 0;
-  setEntry(i, { reps: reps ? String(reps) : '', ...(round && { round: String(Math.max(0, before + n)) }) });
+  const old = gym.draft?.entries[i];
+  if (!old) return;
+  const entry = round === 'new' ? newRound(old) : old;
+  // a correction stays within the current weight, the reps before that are settled
+  const least = entry.parts?.reduce((sum, p) => sum + p.reps, 0) ?? 0;
+  const reps = Math.max(least ? least + 1 : 0, (Number(entry.reps) || 0) + n);
+  const before = round === 'new' ? 0 : Number(entry.round) || 0;
+  setEntry(i, { ...entry, reps: reps ? String(reps) : '', ...(round && { round: String(Math.max(least ? 1 : 0, before + n)) }) });
 };
 
 export const begin = (day: Day) => setDraft(startDraft(day, gym.sessions));

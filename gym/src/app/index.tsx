@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { lastLine, nextDay, readEntry } from '../gym/log';
+import { lastLine, nextDay, readEntry, showLine } from '../gym/log';
 import { block, WEEKS } from '../gym/weeks';
 import { begin, dropDraft, useGym } from '../store/gym';
 import { Button, TextLink } from '../ui/Button';
@@ -74,7 +74,7 @@ export default function Home() {
           <View key={i} style={styles.exercise}>
             <Text style={[text.body, styles.name]}>{exercise}</Text>
             <Text style={text.dim}>
-              {line ? `${line.kg ? `${line.kg} kg, ` : ''}${line.reps} reps` : draft ? 'not filled in' : 'new'}
+              {line ? showLine({ ...line, secs: undefined }) : draft ? 'not filled in' : 'new'}
             </Text>
           </View>
         );

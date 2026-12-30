@@ -1,7 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
-import { before, lastLine, readEntry, showLine, showTotal } from '../gym/log';
+import { before, lastLine, readEntry, showLine, showTotal, total } from '../gym/log';
 import { finishDraft, setPlan, useGym } from '../store/gym';
 import { Button } from '../ui/Button';
 import { themed } from '../ui/look';
@@ -63,7 +63,7 @@ export default function Workout() {
               <Text style={[styles.name, line && styles.doneText]}>{entry.exercise}</Text>
               <Text style={line ? [text.body, styles.doneText] : text.dim}>{line ? showLine(line) : last ? `Last time ${showLine(last)}` : 'New'}</Text>
             </View>
-            {!!line?.kg && <Text style={[styles.name, styles.doneText]}>{showTotal(line)}</Text>}
+            {!!line && !!total(line) && <Text style={[styles.name, styles.doneText]}>{showTotal(line)}</Text>}
           </Pressable>
         );
       })}

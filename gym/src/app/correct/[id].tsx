@@ -19,7 +19,7 @@ export default function Correct() {
 function Form({ session }: { session: Session }) {
   const text = useText();
   const [entries, setEntries] = useState<Entry[]>(() =>
-    session.lines.map(l => ({ exercise: l.exercise, kg: l.kg ? String(l.kg) : '', reps: String(l.reps), secs: l.secs, round: String(l.round ?? (l.next ? l.reps : '')), step: l.next && l.next - l.kg })),
+    session.lines.map(l => ({ exercise: l.exercise, kg: l.kg ? String(l.kg) : '', reps: String(l.reps), secs: l.secs, round: String(l.round ?? (l.next ? l.reps : '')), step: l.next && l.next - l.kg, parts: l.parts })),
   );
   const lines = readEntries(entries);
 

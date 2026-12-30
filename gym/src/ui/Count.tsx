@@ -1,10 +1,10 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { clock, stepsFor } from '../gym/log';
 import { Button } from './Button';
-import { themed } from './look';
+import { themed, useInk } from './look';
 import { Round } from './Rest';
 import { Steps } from './Steps';
 import { useText } from './text';
@@ -17,14 +17,17 @@ type Props = {
   kg: number;
   step?: number;
   onStep: (step?: number) => void;
+  want: string;
+  onWant: (kg: string) => void;
   target?: number;
   onAdd: (n: number, round: 'new' | 'same') => void;
   onDone: (secs: number) => void;
 };
 
-export function Count({ exercise, starts, reps, round, kg, step, onStep, target, onAdd, onDone }: Props) {
+export function Count({ exercise, starts, reps, round, kg, step, onStep, want, onWant, target, onAdd, onDone }: Props) {
   const text = useText();
   const styles = useStyles();
+  const ink = useInk();
   useKeepAwake();
   const [now, setNow] = useState(starts);
   useEffect(() => {
@@ -45,6 +48,7 @@ export function Count({ exercise, starts, reps, round, kg, step, onStep, target,
     setPausedAt(Date.now());
   };
   const count = () => {
+    Keyboard.dismiss();
     if (paused) {
       setFrom(from + Date.now() - pausedAt);
       setNow(Date.now());
@@ -74,9 +78,26 @@ export function Count({ exercise, starts, reps, round, kg, step, onStep, target,
       </View>
       {/* keeps its height when empty, so the pad never moves under your thumb */}
       <View style={styles.weight}>
-        <Text style={text.strong}>{steps.length ? 'Next time' : kg ? `${kg} kg` : ''}</Text>
+        <Text style={text.strong}>{steps.length ? 'Next' : kg ? `${kg} kg` : ''}</Text>
         {!!steps.length && <Steps steps={steps} chosen={step} onChoose={onStep} />}
       </View>
+      {paused && (
+        <View style={styles.weight}>
+          <Text style={[text.strong, styles.name]}>Weight for your next round</Text>
+          <TextInput
+            accessibilityLabel="Weight for your next round"
+            style={styles.want}
+            value={want}
+            onChangeText={onWant}
+            placeholder="0"
+            placeholderTextColor={ink.dim}
+            keyboardType="decimal-pad"
+            maxLength={6}
+            selectTextOnFocus
+          />
+          <Text style={text.strong}>kg</Text>
+        </View>
+      )}
       {/* onPressIn: a sweaty thumb often slides, and a slid press never fires onPress */}
       <Pressable
         accessibilityRole="button"
@@ -111,6 +132,7 @@ const useStyles = themed(ink => ({
   name: { flex: 1 },
   clock: { color: ink.text, fontSize: 52, lineHeight: 62, fontWeight: '700', fontVariant: ['tabular-nums'] },
   weight: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 52, marginBottom: 12, paddingHorizontal: 22 },
+  want: { width: 96, height: 52, padding: 0, borderRadius: 12, textAlign: 'center', backgroundColor: ink.open, color: ink.text, fontSize: 24, fontWeight: '700' },
   pad: { flex: 1, marginHorizontal: 22, paddingHorizontal: 16, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.done },
   pressed: { opacity: 0.8 },
   paused: { backgroundColor: ink.strong },

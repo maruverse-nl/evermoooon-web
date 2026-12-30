@@ -1,7 +1,7 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { before, lastLine, readEntry, showLine, showTotal, stepsFor } from '../../gym/log';
+import { before, lastLine, nextKg, readEntry, showLine, showSum, showTotal, stepsFor, total } from '../../gym/log';
 import { addReps, removeEntry, setEntry, useGym } from '../../store/gym';
 import { Button, TextLink } from '../../ui/Button';
 import { Count } from '../../ui/Count';
@@ -39,10 +39,12 @@ export default function Amrap() {
           round={Number(entry.round) || 0}
           kg={Number(entry.kg.trim().replace(',', '.')) || 0}
           step={entry.step}
-          onStep={step => setEntry(i, { step })}
+          onStep={step => setEntry(i, { step, want: undefined })}
+          want={entry.want ?? (nextKg(entry) ? String(nextKg(entry)) : '')}
+          onWant={want => setEntry(i, { want, step: undefined })}
           onAdd={(n, round) => addReps(i, n, round)}
           onDone={secs => {
-            setEntry(i, { secs });
+            setEntry(i, { secs, want: undefined });
             setTyping(true);
             setStarts(undefined);
           }}
@@ -53,7 +55,7 @@ export default function Amrap() {
 
   // Goes on where the clock stopped. Reps typed by hand have no time, so counting starts over.
   const count = () => {
-    if (!entry.secs) setEntry(i, { reps: '', round: '' });
+    if (!entry.secs) setEntry(i, { reps: '', round: '', parts: undefined });
     setStarts(Date.now() - (entry.secs ?? 0) * 1000);
   };
   const done = () => router.dismissTo('/workout');
@@ -99,9 +101,9 @@ export default function Amrap() {
       <Stack.Screen options={{ headerShown: true }} />
       <Text style={text.title}>{entry.exercise}</Text>
       <Text style={text.dim}>
-        {last ? `Last time ${showLine(last)}${last.kg ? `, ${showTotal(last)} in total` : ''}` : 'New exercise'}
+        {last ? `Last time ${showLine(last)}${total(last) ? `, ${showTotal(last)} in total` : ''}` : 'New exercise'}
       </Text>
-      {field('kg', 'Weight in kg')}
+      {field('kg', entry.parts ? 'Last weight in kg' : 'Weight in kg')}
       {!counted && <Text style={[text.body, styles.how]}>Press Start and tap the screen for every rep.</Text>}
       {counted && field('reps', 'Total reps')}
       {counted && (
@@ -112,9 +114,9 @@ export default function Amrap() {
           <Round label="+10" name="10 reps more" onPress={() => addReps(i, 10)} />
         </View>
       )}
-      {!!line?.kg && (
+      {!!line && !!total(line) && (
         <Text style={[text.heading, styles.sum]}>
-          {line.kg} kg × {line.reps} = {showTotal(line)}
+          {showSum(line)} = {showTotal(line)}
         </Text>
       )}
       {!!line && (

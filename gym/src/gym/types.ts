@@ -2,10 +2,13 @@ export type Slot = { id: string; options: string[] }; // the first one is curren
 export type Day = { id: string; name: string; short: string; slots: Slot[] };
 export type Plan = { days: Day[]; start?: string; rest?: number }; // start is the Monday of week 1 (YYYY-MM-DD), rest is in seconds
 
-export type Line = { exercise: string; kg: number; reps: number; secs?: number; round?: number; next?: number };
+export type Part = { kg: number; reps: number }; // reps done at another weight, earlier in the same exercise
+export type Line = { exercise: string; kg: number; reps: number; secs?: number; round?: number; next?: number; parts?: Part[] };
 // kg 0 is bodyweight, reps are the total, no secs means filled in by hand,
-// round is the reps of the last round, next is the weight chosen for next time
+// round is the reps of the last round, next is the weight chosen for next time.
+// With parts, kg is the last weight, and reps still counts all of them.
 export type Session = { id: string; dayId: string; dayName: string; at: number; lines: Line[] };
 
-export type Entry = { exercise: string; kg: string; reps: string; secs?: number; round?: string; step?: number }; // step is the kg to go up or down next time
+export type Entry = { exercise: string; kg: string; reps: string; secs?: number; round?: string; step?: number; want?: string; parts?: Part[] };
+// step is the kg to go up or down after this round, want is a weight typed in during a pause
 export type Draft = { dayId: string; dayName: string; at: number; entries: Entry[]; past?: boolean }; // past means typed in afterwards

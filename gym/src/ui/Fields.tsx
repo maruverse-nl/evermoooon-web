@@ -1,5 +1,5 @@
 import { Text, TextInput, View } from 'react-native';
-import { readEntry, showTotal } from '../gym/log';
+import { readEntry, showSum, showTotal, total } from '../gym/log';
 import type { Entry } from '../gym/types';
 import { themed } from './look';
 import { useText } from './text';
@@ -32,9 +32,9 @@ export function Fields({ entries, onChange }: Props) {
           {field('kg')}
           {field('reps')}
         </View>
-        {!!line?.kg && (
+        {!!line && !!total(line) && (
           <Text style={text.body}>
-            {line.kg} kg × {line.reps} = <Text style={styles.total}>{showTotal(line)}</Text> in total
+            {showSum(line)} = <Text style={styles.total}>{showTotal(line)}</Text> in total
           </Text>
         )}
       </View>

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { clock, historyOf, showTotal } from '../../gym/log';
+import { clock, historyOf, partsOf, showKg, showTotal, total } from '../../gym/log';
 import { useGym } from '../../store/gym';
 import { Chart } from '../../ui/Chart';
 import { Screen } from '../../ui/Screen';
@@ -10,13 +10,13 @@ export default function ExerciseHistory() {
   const text = useText();
   const { name } = useLocalSearchParams<{ name: string }>();
   const past = historyOf(useGym().sessions, name);
-  const weighted = past.some(p => p.kg > 0);
+  const weighted = past.some(p => total(p) > 0);
   return (
     <Screen>
       <Text style={text.title}>{name}</Text>
       {past.length > 1 && (
         <Chart
-          points={past.map(p => ({ at: p.at, value: weighted ? p.kg : p.reps }))}
+          points={past.map(p => ({ at: p.at, value: weighted ? Math.max(...partsOf(p).map(q => q.kg)) : p.reps }))}
           unit={weighted ? 'kg' : 'reps'}
         />
       )}
@@ -31,9 +31,9 @@ export default function ExerciseHistory() {
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           >
             <Text style={[text.body, styles.cell]}>{shortDate(p.at)}</Text>
-            <Text style={[text.body, styles.cell]}>{p.kg ? `${p.kg} kg` : ''}</Text>
+            <Text style={[text.body, styles.cell]}>{showKg(p)}</Text>
             <Text style={[text.body, styles.cell]}>{p.reps} reps{p.secs ? `\nin ${clock(p.secs)}` : ''}</Text>
-            {weighted && <Text style={[text.strong, styles.total]}>{p.kg ? showTotal(p) : ''}</Text>}
+            {weighted && <Text style={[text.strong, styles.total]}>{total(p) ? showTotal(p) : ''}</Text>}
           </Pressable>
         ))}
       </View>
