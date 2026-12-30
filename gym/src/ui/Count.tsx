@@ -78,7 +78,7 @@ export function Count({ exercise, starts, reps, round, kg, step, onStep, want, o
       </View>
       {/* keeps its height when empty, so the pad never moves under your thumb */}
       <View style={styles.weight}>
-        <Text style={text.strong}>{steps.length ? 'Next' : kg ? `${kg} kg` : ''}</Text>
+        <Text style={text.strong}>{steps.length ? 'Next round' : kg ? `${kg} kg` : ''}</Text>
         {!!steps.length && <Steps steps={steps} chosen={step} onChoose={onStep} />}
       </View>
       {paused && (
@@ -131,7 +131,7 @@ const useStyles = themed(ink => ({
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, paddingVertical: 12 },
   name: { flex: 1 },
   clock: { color: ink.text, fontSize: 52, lineHeight: 62, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  weight: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 52, marginBottom: 12, paddingHorizontal: 22 },
+  weight: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, marginBottom: 12, paddingHorizontal: 22 },
   want: { width: 96, height: 52, padding: 0, borderRadius: 12, textAlign: 'center', backgroundColor: ink.open, color: ink.text, fontSize: 24, fontWeight: '700' },
   pad: { flex: 1, marginHorizontal: 22, paddingHorizontal: 16, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.done },
   pressed: { opacity: 0.8 },

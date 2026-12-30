@@ -29,7 +29,7 @@ export function Steps({ steps, chosen, onChoose }: Props) {
 }
 
 const useStyles = themed(ink => ({
-  row: { flex: 1, flexDirection: 'row', gap: 8 },
+  row: { flex: 1, flexDirection: 'row', gap: 6 },
   step: { flex: 1, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.open },
   on: { backgroundColor: ink.done },
   onText: { color: ink.onDone },

@@ -1,7 +1,7 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { before, lastLine, nextKg, readEntry, showLine, showSum, showTotal, stepsFor, total } from '../../gym/log';
+import { before, clock, lastLine, nextKg, partsOf, readEntry, showLine, showSum, showTotal, stepsFor, total } from '../../gym/log';
 import { addReps, removeEntry, setEntry, useGym } from '../../store/gym';
 import { Button, TextLink } from '../../ui/Button';
 import { Count } from '../../ui/Count';
@@ -19,6 +19,7 @@ export default function Amrap() {
   const { draft, sessions } = useGym();
   const [starts, setStarts] = useState<number>();
   const [typing, setTyping] = useState(false);
+  const [fixing, setFixing] = useState(false);
   const entry = draft?.entries[i];
   if (!entry) return <Redirect href="/" />;
 
@@ -26,6 +27,7 @@ export default function Amrap() {
   const line = readEntry(entry);
   const steps = line?.round ? stepsFor(line.kg, line.round) : [];
   const counted = typing || draft.past || !!entry.reps;
+  const summary = !!line?.secs && !fixing;
 
   if (starts !== undefined) {
     return (
@@ -46,6 +48,7 @@ export default function Amrap() {
           onDone={secs => {
             setEntry(i, { secs, want: undefined });
             setTyping(true);
+            setFixing(false);
             setStarts(undefined);
           }}
         />
@@ -103,48 +106,83 @@ export default function Amrap() {
       <Text style={text.dim}>
         {last ? `Last time ${showLine(last)}${total(last) ? `, ${showTotal(last)} in total` : ''}` : 'New exercise'}
       </Text>
-      {field('kg', entry.parts ? 'Last weight in kg' : 'Weight in kg')}
-      {!counted && <Text style={[text.body, styles.how]}>Press Start and tap the screen for every rep.</Text>}
-      {counted && field('reps', 'Total reps')}
-      {counted && (
-        <View style={styles.adjust}>
-          <Round label="-1" name="1 rep less" onPress={() => addReps(i, -1)} />
-          <Round label="+1" name="1 rep more" onPress={() => addReps(i, 1)} />
-          <Round label="+5" name="5 reps more" onPress={() => addReps(i, 5)} />
-          <Round label="+10" name="10 reps more" onPress={() => addReps(i, 10)} />
+      {summary ? (
+        <View style={styles.did}>
+          <Text style={text.heading}>
+            {line.reps} reps in {clock(line.secs ?? 0)}
+          </Text>
+          {!!total(line) && (
+            <>
+              {partsOf(line).map((part, n) => (
+                <View key={n} style={styles.row}>
+                  <Text style={[text.body, styles.grow]}>
+                    {part.kg} kg × {part.reps} reps
+                  </Text>
+                  <Text style={text.body}>{showTotal(part)}</Text>
+                </View>
+              ))}
+              <View style={styles.row}>
+                <Text style={[text.heading, styles.grow]}>Total weight lifted</Text>
+                <Text style={text.heading}>{showTotal(line)}</Text>
+              </View>
+            </>
+          )}
         </View>
-      )}
-      {!!line && !!total(line) && (
-        <Text style={[text.heading, styles.sum]}>
-          {showSum(line)} = {showTotal(line)}
-        </Text>
-      )}
-      {!!line && (
-        <View style={styles.last}>
-          <Text style={[text.body, styles.grow]}>Reps in your last round</Text>
-          <TextInput
-            accessibilityLabel="Reps in your last round"
-            style={styles.round}
-            value={entry.round ?? ''}
-            onChangeText={round => setEntry(i, { round })}
-            placeholder="0"
-            placeholderTextColor={ink.dim}
-            keyboardType="number-pad"
-            maxLength={4}
-            selectTextOnFocus
-          />
-        </View>
-      )}
-      {!!steps.length && (
+      ) : (
         <>
-          <Text style={[text.heading, styles.next]}>Next time</Text>
+          {field('kg', entry.parts ? 'Last weight in kg' : 'Weight in kg')}
+          {!counted && <Text style={[text.body, styles.how]}>Press Start and tap the screen for every rep.</Text>}
+          {counted && field('reps', 'Total reps')}
+          {counted && (
+            <View style={styles.adjust}>
+              <Round label="-1" name="1 rep less" onPress={() => addReps(i, -1)} />
+              <Round label="+1" name="1 rep more" onPress={() => addReps(i, 1)} />
+              <Round label="+5" name="5 reps more" onPress={() => addReps(i, 5)} />
+              <Round label="+10" name="10 reps more" onPress={() => addReps(i, 10)} />
+            </View>
+          )}
+          {!!line && !!total(line) && (
+            <View style={styles.did}>
+              <Text style={text.dim}>Total weight lifted</Text>
+              <Text style={text.heading}>
+                {showSum(line)} = {showTotal(line)}
+              </Text>
+            </View>
+          )}
+          {!!line && (
+            <View style={styles.last}>
+              <Text style={[text.body, styles.grow]}>Reps in your last round</Text>
+              <TextInput
+                accessibilityLabel="Reps in your last round"
+                style={styles.round}
+                value={entry.round ?? ''}
+                onChangeText={round => setEntry(i, { round })}
+                placeholder="0"
+                placeholderTextColor={ink.dim}
+                keyboardType="number-pad"
+                maxLength={4}
+                selectTextOnFocus
+              />
+            </View>
+          )}
+        </>
+      )}
+      {!!line && !!steps.length && (
+        <View style={styles.next}>
+          <Text style={text.heading}>{steps[0] > 0 ? 'Go heavier next workout?' : 'Go lighter next workout?'}</Text>
+          <Text style={text.dim}>
+            You did {line.round} {line.round === 1 ? 'rep' : 'reps'} in your last round.
+          </Text>
           <View style={styles.steps}>
             <Steps steps={steps} chosen={entry.step} onChoose={step => setEntry(i, { step })} />
           </View>
-          {!!line?.next && <Text style={text.dim}>You start with {line.next} kg next time.</Text>}
-        </>
+          <Text style={text.body}>
+            {line.next ? `You start with ${line.next} kg next workout.` : line.kg ? `Pick nothing to stay at ${line.kg} kg.` : 'Pick nothing to stay without weight.'}
+          </Text>
+        </View>
       )}
       <View style={styles.remove}>
+        {summary && <TextLink label="Correct the numbers" onPress={() => setFixing(true)} />}
         <TextLink label="Remove from this workout" onPress={remove} danger />
       </View>
     </Screen>
@@ -159,8 +197,9 @@ const useStyles = themed(ink => ({
   last: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
   grow: { flex: 1 },
   round: { width: 96, height: 56, borderRadius: 12, textAlign: 'center', backgroundColor: ink.open, color: ink.text, fontSize: 24, fontWeight: '700' },
-  next: { marginTop: 14 },
+  next: { marginTop: 24 },
   steps: { flexDirection: 'row', marginVertical: 10 },
-  sum: { marginTop: 20 },
+  did: { marginTop: 18 },
+  row: { flexDirection: 'row', marginTop: 6 },
   remove: { alignItems: 'flex-start', marginLeft: -12, marginTop: 12 },
 }));
