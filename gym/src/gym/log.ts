@@ -82,35 +82,43 @@ export function knownExercises(plan: Plan, sessions: Session[]) {
 
 export const findExercise = (names: string[], typed: string) => names.find(n => same(n, typed)) ?? typed.trim();
 
-const readKg = (kg: string) => {
+export const readKg = (kg: string) => {
   const weight = Number(kg.trim().replace(',', '.'));
   return Number.isFinite(weight) && weight >= 0 ? weight : undefined;
 };
 const round2 = (kg: number) => Math.round(kg * 100) / 100;
 
+// The fixed steps only count while they fit the last round, your own always does.
+function stepFrom(kg: number, { step, own, round }: Entry) {
+  if (!step || kg + step <= 0) return;
+  return own || stepsFor(kg, Number(round) || 0).includes(step) ? step : undefined;
+}
+
 // The weight of the next round: what was typed, or else the chosen step.
-export function nextKg({ kg, round, step, want }: Entry) {
-  const now = readKg(kg) ?? 0;
-  if (want?.trim()) return readKg(want) ?? now;
-  return step && stepsFor(now, Number(round) || 0).includes(step) ? round2(now + step) : now;
+export function nextKg(entry: Entry) {
+  const now = readKg(entry.kg) ?? 0;
+  if (entry.want?.trim()) return readKg(entry.want) ?? now;
+  return round2(now + (stepFrom(now, entry) ?? 0));
 }
 
 export function newRound(entry: Entry): Entry {
   const [now, next] = [readKg(entry.kg) ?? 0, nextKg(entry)];
-  const base = { ...entry, step: undefined, want: undefined, nth: (entry.nth ?? 0) + 1 };
+  const base = { ...entry, step: undefined, own: undefined, want: undefined, nth: (entry.nth ?? 0) + 1 };
   if (now === next) return base;
   const done = (Number(entry.reps) || 0) - sumReps(entry.parts);
   const parts = done > 0 ? [...(entry.parts ?? []), { kg: now, reps: done }] : entry.parts;
   return { ...base, kg: next ? String(next) : '', parts };
 }
 
-export function readEntry({ exercise, kg, reps, secs, round, step, parts }: Entry): Line | undefined {
+export function readEntry(entry: Entry): Line | undefined {
+  const { exercise, kg, reps, secs, round, parts } = entry;
   const weight = readKg(kg);
   const total = Number(reps.trim());
   if (weight === undefined || !Number.isInteger(total) || total < 1 || total <= sumReps(parts)) return;
   const last = Number(round?.trim());
   const known = Number.isInteger(last) && last >= 1 && last <= total;
-  const next = known && step && stepsFor(weight, last).includes(step) ? round2(weight + step) : undefined;
+  const step = known || entry.own ? stepFrom(weight, entry) : undefined;
+  const next = step && round2(weight + step);
   return { exercise, kg: weight, reps: total, ...(secs && { secs }), ...(known && { round: last }), ...(next && { next }), ...(parts?.length && { parts }) };
 }
 

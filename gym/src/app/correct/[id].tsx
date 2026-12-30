@@ -21,7 +21,7 @@ function Form({ session }: { session: Session }) {
   const text = useText();
   const { plan } = useGym();
   const [entries, setEntries] = useState<Entry[]>(() =>
-    session.lines.map(l => ({ exercise: l.exercise, kg: l.kg ? String(l.kg) : '', reps: String(l.reps), secs: l.secs, round: String(l.round ?? (l.next ? l.reps : '')), step: l.next && l.next - l.kg, parts: l.parts })),
+    session.lines.map(l => ({ exercise: l.exercise, kg: l.kg ? String(l.kg) : '', reps: String(l.reps), secs: l.secs, round: String(l.round ?? (l.next ? l.reps : '')), step: l.next && l.next - l.kg, own: !!l.next, parts: l.parts })),
   );
   const [day, setDay] = useState({ id: session.dayId, name: session.dayName });
   const lines = readEntries(entries);

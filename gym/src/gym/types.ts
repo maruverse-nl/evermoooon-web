@@ -11,8 +11,8 @@ export type Line = { exercise: string; kg: number; reps: number; secs?: number; 
 // With parts, kg is the last weight, and reps still counts all of them.
 export type Session = { id: string; dayId: string; dayName: string; at: number; lines: Line[] };
 
-export type Entry = { exercise: string; kg: string; reps: string; secs?: number; round?: string; step?: number; want?: string; parts?: Part[]; rounds?: number; nth?: number };
-// step is the kg to go up or down after this round, want is a weight typed in during a pause,
+export type Entry = { exercise: string; kg: string; reps: string; secs?: number; round?: string; step?: number; own?: boolean; want?: string; parts?: Part[]; rounds?: number; nth?: number };
+// step is the kg to go up or down after this round, own that you typed it yourself, want is a weight typed in during a pause,
 // rounds is how many the routine asks for, nth is the one you are in
 export type Draft = { dayId: string; dayName: string; at: number; entries: Entry[]; past?: boolean; free?: boolean };
 // past means typed in afterwards, free that it began with any exercise and not with a day of the routine

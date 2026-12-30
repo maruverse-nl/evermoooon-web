@@ -5,6 +5,7 @@ import { before, clock, lastLine, nextKg, partsOf, readEntry, showLine, showSum,
 import { addReps, removeEntry, setEntry, useGym } from '../../store/gym';
 import { Button, TextLink } from '../../ui/Button';
 import { Count } from '../../ui/Count';
+import { Custom } from '../../ui/Custom';
 import { themed, useInk } from '../../ui/look';
 import { Round } from '../../ui/Rest';
 import { Screen } from '../../ui/Screen';
@@ -19,6 +20,7 @@ export default function Amrap() {
   const { draft, sessions } = useGym();
   const [starts, setStarts] = useState<number>();
   const [typing, setTyping] = useState(false);
+  const [custom, setCustom] = useState(false);
   const [fixing, setFixing] = useState(false);
   const entry = draft?.entries[i];
   if (!entry) return <Redirect href="/" />;
@@ -41,11 +43,12 @@ export default function Amrap() {
           round={Number(entry.round) || 0}
           kg={Number(entry.kg.trim().replace(',', '.')) || 0}
           step={entry.step}
-          onStep={step => setEntry(i, { step, want: undefined })}
+          own={entry.own}
+          onStep={(step, own) => setEntry(i, { step, own, want: undefined })}
           nth={entry.nth ?? 0}
           rounds={entry.rounds}
           want={entry.want ?? (nextKg(entry) ? String(nextKg(entry)) : '')}
-          onWant={want => setEntry(i, { want, step: undefined })}
+          onWant={want => setEntry(i, { want, step: undefined, own: undefined })}
           onAdd={(n, round) => addReps(i, n, round)}
           onDone={secs => {
             setEntry(i, { secs, want: undefined });
@@ -169,15 +172,27 @@ export default function Amrap() {
           )}
         </>
       )}
-      {!!line && !!steps.length && (
+      {!!line && (
         <View style={styles.next}>
-          <Text style={text.heading}>{steps[0] > 0 ? 'Go heavier next workout?' : 'Go lighter next workout?'}</Text>
-          <Text style={text.dim}>
-            You did {line.round} {line.round === 1 ? 'rep' : 'reps'} in your last round.
-          </Text>
+          <Text style={text.heading}>{!steps.length ? 'Other weight next workout?' : steps[0] > 0 ? 'Go heavier next workout?' : 'Go lighter next workout?'}</Text>
+          {!!line.round && (
+            <Text style={text.dim}>
+              You did {line.round} {line.round === 1 ? 'rep' : 'reps'} in your last round.
+            </Text>
+          )}
           <View style={styles.steps}>
-            <Steps steps={steps} chosen={entry.step} onChoose={step => setEntry(i, { step })} />
+            <Steps
+              steps={steps}
+              chosen={entry.own ? undefined : entry.step}
+              onChoose={step => (setCustom(false), setEntry(i, { step, own: undefined }))}
+              onCustom={() => setCustom(true)}
+            />
           </View>
+          {(custom || (entry.own && !!entry.step)) && (
+            <View style={styles.custom}>
+              <Custom kg={line.kg} step={entry.own ? entry.step : undefined} onChoose={step => setEntry(i, { step, own: true })} />
+            </View>
+          )}
           <Text style={text.body}>
             {line.next ? `You start with ${line.next} kg next workout.` : line.kg ? `Pick nothing to stay at ${line.kg} kg.` : 'Pick nothing to stay without weight.'}
           </Text>
@@ -203,5 +218,6 @@ const useStyles = themed(ink => ({
   steps: { flexDirection: 'row', marginVertical: 10 },
   did: { marginTop: 18 },
   row: { flexDirection: 'row', marginTop: 6 },
+  custom: { flexDirection: 'row', marginBottom: 10 },
   remove: { alignItems: 'flex-start', marginLeft: -12, marginTop: 12 },
 }));

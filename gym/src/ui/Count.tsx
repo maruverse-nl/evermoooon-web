@@ -4,6 +4,7 @@ import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { clock, stepsFor } from '../gym/log';
 import { Button } from './Button';
+import { Custom } from './Custom';
 import { themed, useInk } from './look';
 import { Round } from './Rest';
 import { Steps } from './Steps';
@@ -16,7 +17,8 @@ type Props = {
   round: number;
   kg: number;
   step?: number;
-  onStep: (step?: number) => void;
+  own?: boolean;
+  onStep: (step?: number, own?: boolean) => void;
   nth: number;
   rounds?: number;
   want: string;
@@ -26,7 +28,7 @@ type Props = {
   onDone: (secs: number) => void;
 };
 
-export function Count({ exercise, starts, reps, round, kg, step, onStep, nth, rounds, want, onWant, target, onAdd, onDone }: Props) {
+export function Count({ exercise, starts, reps, round, kg, step, own, onStep, nth, rounds, want, onWant, target, onAdd, onDone }: Props) {
   const text = useText();
   const styles = useStyles();
   const ink = useInk();
@@ -40,6 +42,7 @@ export function Count({ exercise, starts, reps, round, kg, step, onStep, nth, ro
   const [from, setFrom] = useState(starts); // moves forward by the length of every pause
   const [pausedAt, setPausedAt] = useState<number>();
   const paused = pausedAt !== undefined;
+  const [custom, setCustom] = useState(false);
   const fresh = useRef(true); // the next rep opens a new round
   const seconds = (since: number, until: number) => Math.max(0, Math.floor((until - since) / 1000));
   const secs = seconds(from, pausedAt ?? now);
@@ -52,6 +55,7 @@ export function Count({ exercise, starts, reps, round, kg, step, onStep, nth, ro
   const count = () => {
     Keyboard.dismiss();
     if (paused) {
+      setCustom(false);
       setFrom(from + Date.now() - pausedAt);
       setNow(Date.now());
       setPausedAt(undefined);
@@ -80,8 +84,14 @@ export function Count({ exercise, starts, reps, round, kg, step, onStep, nth, ro
       </View>
       {/* keeps its height when empty, so the pad never moves under your thumb */}
       <View style={styles.weight}>
-        <Text style={text.strong}>{steps.length ? 'Next round' : kg ? `${kg} kg` : ''}</Text>
-        {!!steps.length && <Steps steps={steps} chosen={step} onChoose={onStep} />}
+        {paused && custom ? (
+          <Custom kg={kg} step={own ? step : undefined} onChoose={s => onStep(s, true)} />
+        ) : (
+          <>
+            {!(paused && steps.length) && <Text style={text.strong}>{steps.length ? 'Next round' : kg ? `${kg} kg` : ''}</Text>}
+            {(paused || !!steps.length) && <Steps steps={steps} chosen={own ? undefined : step} onChoose={onStep} onCustom={paused ? () => setCustom(true) : undefined} />}
+          </>
+        )}
       </View>
       {paused && (
         <View style={styles.weight}>

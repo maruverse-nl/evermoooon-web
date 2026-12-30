@@ -2,9 +2,9 @@ import { Pressable, Text, View } from 'react-native';
 import { themed } from './look';
 import { useText } from './text';
 
-type Props = { steps: number[]; chosen?: number; onChoose: (step?: number) => void };
+type Props = { steps: number[]; chosen?: number; onChoose: (step?: number) => void; onCustom?: () => void };
 
-export function Steps({ steps, chosen, onChoose }: Props) {
+export function Steps({ steps, chosen, onChoose, onCustom }: Props) {
   const text = useText();
   const styles = useStyles();
   return (
@@ -24,6 +24,11 @@ export function Steps({ steps, chosen, onChoose }: Props) {
           </Pressable>
         );
       })}
+      {onCustom && (
+        <Pressable accessibilityRole="button" onPress={onCustom} style={styles.step}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={text.strong}>Custom</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
