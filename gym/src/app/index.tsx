@@ -49,11 +49,6 @@ export default function Home() {
         </View>
       )}
       {!draft && over && <TextLink label={`Start ${name} with the old ones`} onPress={startDay} />}
-      {!draft && (
-        <View style={styles.second}>
-          <Button label="Log a past workout" onPress={() => router.push('/past')} quiet />
-        </View>
-      )}
       {draft && <TextLink label="Throw this workout away" onPress={discard} />}
       <View style={styles.links}>
         <TextLink label="Exercises" onPress={() => router.push('/exercises')} />
@@ -75,11 +70,9 @@ export default function Home() {
         label={draft ? 'Now' : 'Next'}
         onChoose={id => !draft && setChoice({ day: id, after: sessions[0]?.id })}
       />
-      {!!saved && (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/workouts')} style={({ pressed }) => [styles.saved, pressed && styles.pressed]}>
-          <Text style={text.dim}>Last saved, tap for all workouts</Text>
-          <Text style={text.strong}>{saved.dayName}, {dayDate(saved.at)}</Text>
-          {sessions.some(s => s.dayId === LOOSE.id) && <Text style={text.strong}>One workout is not ticked off yet. Tap to fix it.</Text>}
+      {sessions.some(s => s.dayId === LOOSE.id) && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/workouts')} style={({ pressed }) => [styles.fix, pressed && styles.pressed]}>
+          <Text style={text.strong}>One workout is not ticked off yet. Tap to fix it.</Text>
         </Pressable>
       )}
       <Text style={text.heading}>{draft ? `${draft.dayName}, in progress` : day.name}</Text>
@@ -97,6 +90,17 @@ export default function Home() {
       })}
       {!draft && !day.slots.length && <Text style={[text.dim, styles.ends]}>No exercises chosen yet.</Text>}
       {!over && plan.start && <Text style={[text.body, styles.ends]}>You change exercises on Monday {longDate(ends)}.</Text>}
+      {!!saved && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/workouts')} style={({ pressed }) => [styles.saved, pressed && styles.pressed]}>
+          <Text style={text.dim}>Last saved, tap for all workouts</Text>
+          <Text style={text.strong}>{saved.dayName}, {dayDate(saved.at)}</Text>
+        </Pressable>
+      )}
+      {!draft && (
+        <View style={styles.past}>
+          <Button label="Log a past workout" onPress={() => router.push('/past')} quiet />
+        </View>
+      )}
     </Screen>
   );
 }
@@ -104,7 +108,9 @@ export default function Home() {
 const styles = StyleSheet.create({
   title: { marginTop: 24 },
   exercise: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingTop: 12 },
-  saved: { marginBottom: 22 },
+  saved: { marginTop: 24 },
+  fix: { marginBottom: 20 },
+  past: { marginTop: 16 },
   pressed: { opacity: 0.5 },
   name: { flexShrink: 1 },
   ends: { marginTop: 22 },

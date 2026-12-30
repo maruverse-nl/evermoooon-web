@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { clearRoutine, useGym } from '../store/gym';
+import { clearRoutine, restoreMine, useGym } from '../store/gym';
 import { Button, TextLink } from '../ui/Button';
 import { Screen } from '../ui/Screen';
 import { useText } from '../ui/text';
@@ -24,6 +24,11 @@ export default function Routine() {
       <View style={styles.suggested}>
         <Button label="Routine to build muscle" onPress={() => router.push('/suggested')} quiet />
       </View>
+      {!!plan.mine && (
+        <View style={styles.suggested}>
+          <Button label="Put my old exercises back" onPress={restoreMine} quiet />
+        </View>
+      )}
       {plan.days.map(day => (
         <View key={day.id} style={styles.day}>
           <Text style={text.heading}>{day.name}</Text>

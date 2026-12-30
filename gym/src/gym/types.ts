@@ -1,6 +1,8 @@
 export type Slot = { id: string; options: string[]; rounds?: number }; // the first one is current, a swap moves it to the back
 export type Day = { id: string; name: string; short: string; slots: Slot[] };
-export type Plan = { days: Day[]; start?: string; rest?: number }; // start is the Monday of week 1 (YYYY-MM-DD), rest is in seconds
+export type Plan = { days: Day[]; start?: string; rest?: number; filled?: boolean; mine?: Day[] };
+// start is the Monday of week 1 (YYYY-MM-DD), rest is in seconds,
+// filled means the suggested routine was put in once, mine is what stood there before
 
 export type Part = { kg: number; reps: number }; // reps done at another weight, earlier in the same exercise
 export type Line = { exercise: string; kg: number; reps: number; secs?: number; round?: number; next?: number; parts?: Part[] };

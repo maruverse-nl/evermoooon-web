@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { LOOSE, newRound, nextDay, pastDraft, readEntries, startDraft, withExercise } from '../gym/log';
 import { emptyPlan } from '../gym/routine';
+import { fill } from '../gym/suggested';
 import type { Day, Draft, Entry, Plan, Session, Slot } from '../gym/types';
 import { monday } from '../gym/weeks';
 import { drop, keys, load, save } from './disk';
@@ -39,9 +40,10 @@ export async function open() {
     load<Draft>('draft').catch(() => undefined),
     load<Look>('look').catch(() => undefined),
   ]);
-  const days = plan ?? emptyPlan;
+  const days = fill(plan ?? emptyPlan);
   const saved = sessions.filter(s => s !== undefined).sort((a, b) => b.at - a.at);
   set({ plan: days, sessions: saved, draft, look });
+  if (!plan?.filled) setPlan(days);
   if (draft?.dayId === LOOSE.id) {
     const { id, name } = nextDay(days, saved);
     setDraft({ ...draft, dayId: id, dayName: name, free: true });
@@ -64,7 +66,9 @@ export const changeSlots = (dayId: string, change: (slots: Slot[]) => Slot[]) =>
 export const addSlot = (dayId: string, options: string[]) =>
   changeSlots(dayId, slots => [...slots, { id: Date.now().toString(36), options }]);
 
-export const clearRoutine = () => setPlan({ days: gym.plan.days.map(d => ({ ...d, slots: [] })), rest: gym.plan.rest });
+export const clearRoutine = () => setPlan({ ...gym.plan, days: gym.plan.days.map(d => ({ ...d, slots: [] })), start: undefined });
+
+export const restoreMine = () => gym.plan.mine && setPlan({ ...gym.plan, days: gym.plan.mine, mine: undefined });
 
 export function setDraft(draft: Draft) {
   set({ draft });

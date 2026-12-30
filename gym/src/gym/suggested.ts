@@ -62,3 +62,10 @@ export function withSuggested(plan: Plan, chosen: string[]): Plan {
   });
   return { ...plan, days };
 }
+
+// Happens once. What you had is kept, so you can put it back.
+export function fill(plan: Plan): Plan {
+  if (plan.filled) return plan;
+  const own = plan.days.some(d => d.slots.some(s => !s.rounds));
+  return { ...withSuggested(plan, suggested.map(d => d.id)), filled: true, ...(own && { mine: plan.days }) };
+}
